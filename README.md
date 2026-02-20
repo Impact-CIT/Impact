@@ -1,37 +1,54 @@
-# Impact Organization Website - Frontend
 
-Welcome to the team! This is the scalable React foundation for the Impact website. Please follow the instructions below to avoid merge conflicts.
+# Impact Organization Website - Phase 1
 
-## 🚀 Junior Developer Instructions
+This is the full-stack foundation for the Impact website. Follow these instructions for Phase 1 (UI Construction).
 
-### Junior 1
-- **Focus:** `src/pages/Podcasts.jsx` and `src/pages/Magazine.jsx`.
-- **Tasks:** Implement the UI for listing podcasts and magazines. Use the exportable arrays in `src/data/mockData.js`.
-- **Constraint:** Do not modify other files unless absolutely necessary.
+**Tasks**
 
-### Junior 2
-- **Focus:** `src/pages/Home.jsx` and `src/pages/About.jsx`.
-- **Tasks:** Build out the landing page sections and the "About Us" content.
-- **Constraint:** Use the defined CSS variables and `.glass-card` for styling.
+**Developer 1: The Podcast Lead**
+- **File:** `src/pages/Podcasts.jsx`
+- **Source:** Use `podcastList` from `src/data/mockData.js`.
+- **Task:** Build the podcast grid based on Figma design specifications.
 
-### Junior 3
-- **Focus:** `src/pages/Events.jsx` and `src/pages/LifeAtImpact.jsx`.
-- **Tasks:** Implement the events calendar/list and the gallery/culture sections for Life at Impact.
-- **Constraint:** Use the `.grid-layout` utility for card alignments.
+**Developer 2: The Magazine Lead**
+- **File:** `src/pages/Magazine.jsx`
+- **Source:** Use `magazineList` from `src/data/mockData.js`.
+- **Task:** Build the magazine library and "Read Now" button UI.
 
-## 🛠 Tech Stack
-- **React + Vite**
-- **Tailwind CSS**
-- **React Router Dom**
-- **Supabase** (Client initialized in `src/lib/supabaseClient.js`)
+**Developer 3: The Events Lead**
+- **File:** `src/pages/Events.jsx`
+- **Source:** Use `eventList` from `src/data/mockData.js`.
+- **Task:** Build the events calendar and list. Distinguish between Upcoming and Past events.
 
-## 🎨 Design Tokens
-- Background: `--bg-dark` (#05070a)
-- Text: `--text-main`
-- Accents: `--accent-blue`, `--accent-purple`
-- Utilities: Use `.glass-card` for translucent elements and `.grid-layout` for grids.
+**Note:** Home, About Us, and Life at Impact will be assigned in Phase 2.
 
-## 🏁 Getting Started
-1. Run `npm install`
-2. Run `npm run dev`
-3. Check the links in the Navbar.
+---
+
+**GitHub Workflow**
+
+1. **Never** code directly on the **main** branch.
+2. **Daily Routine:** Run **git pull origin main** before starting any work.
+3. **Branching:** Create a branch for your work: **git checkout -b feature/[your-name]-[page]**
+4. **Pushing:** Run **git push origin feature/[your-name]-[page]** and open a Pull Request (PR) tagging **Seril** for review.
+
+---
+
+**Setup Instructions**
+
+1. **Environment:** Create a **.env** file in the frontend folder.
+2. **Keys:** Request **SUPABASE_URL** and **SUPABASE_KEY** from the Lead.
+3. **Dependencies:** Run **npm install**.
+4. **Execution:** Run **npm run dev**.
+
+---
+
+**Design System**
+
+- **Figma:** Use the provided Figma link for all UI elements. The current codebase is a sample; the Figma design is the final requirement.
+- **Data:** Use **mockData.js** for all development. You may add items to this file for testing.
+- **Images:** Image widths and specific poster dimensions will be provided shortly. 
+- **Typography:** The **IMPACT** logo must use the official logo font. Other text should use appropriate, clean fonts as per the design.
+- **Colors:** Strictly follow the Figma design. Use a color picker to ensure exact hex code matches.
+- **Support:** If there are any doubts, contact the Lead Developer immediately.
+
+---
