@@ -3,6 +3,7 @@ export const podcastList = [
         id: 1,
         title: "The Future of Tech",
         host: "Sarah Jenkins",
+        description: "Exploring the latest advancements in AI and what they mean for the future of humanity.",
         image: "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?q=80&w=800&auto=format&fit=crop",
         link: "/podcasts/1"
     },
@@ -10,6 +11,7 @@ export const podcastList = [
         id: 2,
         title: "Mindset Matters",
         host: "David Chen",
+        description: "Deep dive into mental well-being and practical strategies to stay focused and resilient.",
         image: "https://images.unsplash.com/photo-1557800636-894a64c1696f?q=80&w=800&auto=format&fit=crop",
         link: "/podcasts/2"
     },
@@ -17,6 +19,7 @@ export const podcastList = [
         id: 3,
         title: "Global Impact Stories",
         host: "Elena Rodriguez",
+        description: "Stories of individuals making a real difference in their communities worldwide.",
         image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=800&auto=format&fit=crop",
         link: "/podcasts/3"
     }

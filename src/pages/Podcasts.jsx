@@ -24,7 +24,8 @@ const Podcasts = () => {
                         title: item.title,
                         host: item.host,
                         image: item.image_url,
-                        link: item.audio_link
+                        link: item.audio_link,
+                        description: item.description || item.desc || ''
                     }));
                     setPodcasts(mappedData);
                 } else {
@@ -56,11 +57,12 @@ const Podcasts = () => {
             <h1 className="text-4xl font-bold text-white mb-8">Impact Podcasts</h1>
             <div className="grid-layout">
                 {podcasts.map((podcast) => (
-                    <div key={podcast.id} className="glass-card p-4">
+                    <a key={podcast.id} href={podcast.link} target="_blank" rel="noopener noreferrer" className="glass-card p-4 block transition-transform hover:scale-105">
                         <img src={podcast.image} alt={podcast.title} className="w-full h-48 object-cover rounded-md mb-4" />
-                        <h2 className="text-xl font-semibold text-white">{podcast.title}</h2>
-                        <p className="text-accent-blue">{podcast.host}</p>
-                    </div>
+                        <h2 className="text-xl font-semibold text-white mb-2">{podcast.title}</h2>
+                        {podcast.description && <p className="text-gray-300 text-sm mb-2 line-clamp-3">{podcast.description}</p>}
+                        {podcast.host && <p className="text-accent-blue text-sm">Host: {podcast.host}</p>}
+                    </a>
                 ))}
             </div>
         </div>
