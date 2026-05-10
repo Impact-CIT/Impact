@@ -54,7 +54,8 @@ const Events = () => {
         );
     }
 
-    return (<div className="min-h-screen bg-[#17004d] text-white overflow-hidden">
+    return (
+    <div className="min-h-screen bg-[#17004d] text-white overflow-hidden">
         <div className="p-8">
             <h1 className="text-4xl font-bold text-white mb-8">Upcoming Events and</h1>
             <div className="grid-layout">
@@ -66,16 +67,16 @@ const Events = () => {
                     </div>
                 ))}
             </div>
-        </div>*
+        </div>* {/* past Events */}
         <section className="w-[90%] mx-auto mt-28 pb-24">
 
             <h1 className="text-5xl font-bold mb-14">
                 Past Events
             </h1>
-
+{/* past Events Card */}
             <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-10">
 
-                {pastEventList
+                {pastEventList    
                     .slice(0, visiblePastEvents)
                     .map((item) => (
                         <div
@@ -102,7 +103,7 @@ const Events = () => {
                         </div>
                     ))}
             </div>
-
+{/* view more Button */}
             {visiblePastEvents < pastEventList.length && (
                 <div className="flex justify-center mt-14">
 
