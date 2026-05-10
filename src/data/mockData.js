@@ -67,6 +67,13 @@ export const eventList = [
         date: "Feb 22, 2025",
         location: "London, UK",
         image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop"
+    },
+        {
+        id: 4,
+        title: "Impact Awards Night",
+        date: "Feb 22, 2025",
+        location: "London, UK",
+        image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop"
     }
 ];
  export const pastEventList =[
@@ -89,5 +96,19 @@ export const eventList = [
         description : "qwer qwert tyuiop yuiop ertyujikolp.....................",
         image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop"
 
-    }
+    },
+     {
+        id: 4,
+        title : "KalaiYugam",
+        description : "qwer qwert tyuiop yuiop ertyujikolp.....................",
+        image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop"
+
+    },
+     {
+        id: 5,
+        title : "KalaiYugam",
+        description : "qwer qwert tyuiop yuiop ertyujikolp.....................",
+        image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop"
+
+    },
  ];
