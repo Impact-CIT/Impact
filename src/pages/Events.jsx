@@ -271,41 +271,133 @@ const Events = () => {
           </div>
         </div>{" "}
         {/* past Events */}
-        <section className="w-[90%] mx-auto mt-28 pb-24">
-          <h1 className="text-5xl font-bold mb-14">Past Events</h1>
-          {/* past Events Card */}
-          <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-10">
-            {filteredPastEvents.slice(0, visiblePastEvents).map((item) => (
-              <div
-                key={item.id}
-                className="bg-[#24104d] rounded-[26px] overflow-hidden border border-white/10 shadow-xl"
-              >
-                <img
-                  src={item.image}
-                  alt={item.title}
-                  className="w-full h-[260px] object-cover"
-                />
+       {/* Past Events */}
+<section className="w-[90%] mx-auto mt-32 pb-24">
+  <h1 className="text-5xl font-bold mb-16 text-white">
+    Past Events
+  </h1>
 
-                <div className="p-8">
-                  <h2 className="text-3xl font-bold mb-4">{item.title}</h2>
+  {/* Cards Grid */}
+ <div className="flex flex-col items-center gap-20 w-full">
+    {filteredPastEvents
+      .slice(0, visiblePastEvents)
+      .map((item) => (
+       <div
+  key={item.id}
+  className="
+    relative
+    w-[1146px]
+    h-[507px]
+    rounded-[70px]
+    overflow-hidden
+    p-[5px]
+    mx-auto
+    transition-all
+    duration-500
+    hover:scale-[1.01]
+  "
+  style={{
+    background:
+      "linear-gradient(142.08deg, rgba(255, 255, 255, 0.7) -5.03%, rgba(188, 188, 188, 0.85) 21.3%, rgba(101, 84, 169, 0.2) 49.04%, rgba(187, 187, 187, 0.5) 70.19%)",
+    boxShadow: "0px 4px 24px -1px #00000033",
+  }}
+>
+  {/* INNER GLASS CARD */}
+  <div
+    className="
+      w-full
+      h-full
+      rounded-[65px]
+      backdrop-blur-[50px]
+      overflow-hidden
+      flex
+      bg-white/10
+    "
+    style={{
+      background:
+        "linear-gradient(153.32deg, rgba(255, 255, 255, 0.3) -65.62%, rgba(255, 255, 255, 0.1) 83.28%)",
+    }}
+  >
+    {/* IMAGE */}
+    <div className="w-[45%] h-80%">
+      <img
+        src={item.image}
+        alt={item.title}
+        className="
+          w-full
+          h-full
+          object-cover
+          rounded-l-[65px]
+        "
+      />
+    </div>
 
-                  <p className="text-gray-300 leading-7">{item.description}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          {/* view more Button */}
-          {visiblePastEvents < filteredPastEvents.length && (
-            <div className="flex justify-center mt-14">
-              <button
-                onClick={() => setVisiblePastEvents(visiblePastEvents + 3)}
-                className="bg-pink-500 hover:bg-pink-600 px-10 py-4 rounded-xl font-semibold shadow-xl transition"
-              >
-                View More
-              </button>
-            </div>
-          )}
-        </section>
+    {/* CONTENT */}
+    <div className="flex-1 p-12 flex flex-col justify-center">
+      <h2 className="text-5xl font-bold text-white mb-6">
+        {item.title}
+      </h2>
+
+      <p className="text-white/80 text-xl leading-10">
+        {item.description}
+      </p>
+
+      <button
+        className="
+          mt-10
+          w-fit
+          px-8
+          py-4
+          rounded-full
+          bg-white/15
+          border
+          border-white/20
+          backdrop-blur-xl
+          text-white
+          hover:bg-white
+          hover:text-black
+          transition-all
+          duration-300
+        "
+      >
+        Explore Event
+      </button>
+    </div>
+  </div>
+</div>
+      ))}
+  </div>
+
+  {/* View More Button */}
+  {visiblePastEvents < filteredPastEvents.length && (
+    <div className="flex justify-center mt-16">
+      <button
+        onClick={() =>
+          setVisiblePastEvents((prev) => prev + 3)
+        }
+        className="
+          px-10
+          py-4
+          rounded-full
+          text-lg
+          font-semibold
+          text-white
+          backdrop-blur-xl
+          border
+          border-white/20
+          bg-white/10
+          hover:bg-white
+          hover:text-black
+          transition-all
+          duration-300
+          shadow-2xl
+        "
+      >
+        Load More
+      </button>
+    </div>
+  )}
+</section>
       </div>
     </>
   );
