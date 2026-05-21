@@ -373,24 +373,99 @@ const Events = () => {
             />
           </div>
         </div>
-        <div className="p-8">
-          <div className="grid-layout">
-            {filteredUpcomingEvents.map((event) => (
-              <div key={event.id} className="glass-card p-4">
+        <div
+          className="
+    w-[90%]
+    mx-auto
+    mt-14
+    grid
+    grid-cols-1
+    sm:grid-cols-2
+    lg:grid-cols-3
+    gap-12
+    pb-20
+  "
+        >
+          {filteredUpcomingEvents.map((event) => (
+            <div
+              key={event.id}
+              className="
+        relative
+        w-[260px]
+        bg-white
+        rounded-[22px]
+        overflow-hidden
+        shadow-2xl
+        transition-all
+        duration-300
+        hover:scale-105
+        mx-auto
+      "
+            >
+              <div className="relative">
                 <img
                   src={event.image}
                   alt={event.title}
-                  className="w-full h-48 object-cover rounded-md mb-4"
+                  className="
+            w-full
+            h-[300px]
+            object-cover
+          "
                 />
-                <h2 className="text-xl font-semibold text-white">
-                  {event.title}
-                </h2>
-                <p className="text-sm text-gray-400">
-                  {event.date} | {event.location}
-                </p>
               </div>
-            ))}
-          </div>
+
+              <div className="p-4">
+                <p className="text-[#4A3AFF] text-[12px] font-semibold mb-2">
+                  {new Date(event.date).toLocaleString("default", {
+                    month: "short",
+                  })}
+                </p>
+
+                <div className="flex gap-4">
+                  <div>
+                    <h1 className="text-4xl font-bold text-black leading-none">
+                      {new Date(event.date).getDate()}
+                    </h1>
+                  </div>
+
+                  <div className="flex-1">
+                    <h2 className="text-[16px] font-bold text-black leading-5">
+                      {event.title}
+                    </h2>
+
+                    <div className="mt-3 space-y-1 text-[13px] text-gray-600">
+                      <p>› {event.date}</p>
+                      <p>› {event.location}</p>
+                      <p>› {event.title}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <a
+                  href={event.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="
+            mt-5
+            w-full
+            flex
+            items-center
+            justify-center
+            bg-[#2A2FA8]
+            text-white
+            py-3
+            rounded-full
+            font-semibold
+            transition-all
+            duration-300
+            hover:bg-black
+          "
+                >
+                  Register
+                </a>
+              </div>
+            </div>
+          ))}
         </div>{" "}
         <section className="w-[90%] mx-auto mt-32 pb-24">
           <h1 className="text-5xl font-bold mb-16 text-white">Past Events</h1>
