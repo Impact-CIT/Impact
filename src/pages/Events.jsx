@@ -115,11 +115,9 @@ const Events = () => {
     const eventDate = new Date(event.date);
     const today = new Date();
 
-
     const matchesSearch =
       event.title.toLowerCase().includes(search.toLowerCase()) ||
       event.location?.toLowerCase().includes(search.toLowerCase());
-
 
     const matchesMonth =
       selectedMonth === "All" ||
@@ -127,10 +125,7 @@ const Events = () => {
         month: "long",
       }) === selectedMonth;
 
-
-
     let matchesType = true;
-
 
     if (filterType === "Weekdays") {
       const day = eventDate.getDay();
@@ -138,11 +133,9 @@ const Events = () => {
       matchesType = day !== 0 && day !== 6;
     }
 
-
     if (filterType === "Popular") {
       matchesType = event.id <= 2;
     }
-
 
     if (filterType === "Latest") {
       matchesType = eventDate >= today;
@@ -191,8 +184,6 @@ const Events = () => {
       shadow-2xl
     "
           >
-            
-
             <div
               className="flex h-full transition-transform duration-1000 ease-in-out"
               style={{
@@ -216,8 +207,6 @@ const Events = () => {
                     width: `${100 / rollingCards.length}%`,
                   }}
                 >
-                  
-
                   <div className="w-[32%] flex justify-center items-center">
                     <img
                       src={card.image}
@@ -229,8 +218,6 @@ const Events = () => {
               "
                     />
                   </div>
-
-            
 
                   <div className="w-[60%]">
                     <p
@@ -248,8 +235,6 @@ const Events = () => {
                 </div>
               ))}
             </div>
-
-            
 
             <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex gap-4">
               {rollingCards.map((_, index) => (
@@ -269,8 +254,6 @@ const Events = () => {
           </div>
         </section>
         <section className="w-[90%] mx-auto mt-32 flex flex-col lg:flex-row items-center justify-between gap-8">
-        
-
           <div
             className="
         w-[425px]
@@ -291,11 +274,7 @@ const Events = () => {
             </h1>
           </div>
 
-      
-
           <div className="flex items-center gap-4">
-            
-
             <button
               onClick={() => setFilterType("Weekdays")}
               className={`
@@ -317,7 +296,6 @@ const Events = () => {
               Weekdays{" "}
             </button>
 
-
             <button
               onClick={() => setFilterType("Popular")}
               className={`
@@ -338,7 +316,6 @@ const Events = () => {
             >
               Popular
             </button>
-
 
             <button
               onClick={() => setFilterType("Latest")}
@@ -362,6 +339,40 @@ const Events = () => {
             </button>
           </div>
         </section>
+        <div className="w-[90%] mx-auto mt-10 flex justify-center">
+          <div
+            className="
+      w-full
+      max-w-[700px]
+      h-[60px]
+      bg-white
+      rounded-full
+      flex
+      items-center
+      px-6
+      shadow-2xl
+      border
+      border-white/20
+    "
+          >
+            <Search className="text-gray-500 mr-4" size={24} />
+
+            <input
+              type="text"
+              placeholder="Search events..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="
+        w-full
+        bg-transparent
+        outline-none
+        text-black
+        placeholder:text-gray-500
+        text-lg
+      "
+            />
+          </div>
+        </div>
         <div className="p-8">
           <div className="grid-layout">
             {filteredUpcomingEvents.map((event) => (
@@ -381,11 +392,9 @@ const Events = () => {
             ))}
           </div>
         </div>{" "}
-    
         <section className="w-[90%] mx-auto mt-32 pb-24">
           <h1 className="text-5xl font-bold mb-16 text-white">Past Events</h1>
 
-  
           <div className="flex flex-col items-center gap-20 w-full">
             {filteredPastEvents.slice(0, visiblePastEvents).map((item) => (
               <div
@@ -408,7 +417,6 @@ const Events = () => {
                   boxShadow: "0px 4px 24px -1px #00000033",
                 }}
               >
-              
                 <div
                   className="
       w-full
@@ -424,7 +432,6 @@ const Events = () => {
                       "linear-gradient(153.32deg, rgba(255, 255, 255, 0.3) -65.62%, rgba(255, 255, 255, 0.1) 83.28%)",
                   }}
                 >
-              
                   <div className="w-[45%] h-80%">
                     <img
                       src={item.image}
@@ -438,7 +445,6 @@ const Events = () => {
                     />
                   </div>
 
-                
                   <div className="flex-1 p-12 flex flex-col justify-center">
                     <h2 className="text-5xl font-bold text-white mb-6">
                       {item.title}
@@ -474,7 +480,6 @@ const Events = () => {
             ))}
           </div>
 
-        
           {visiblePastEvents < filteredPastEvents.length && (
             <div className="flex justify-center mt-16">
               <button
@@ -502,7 +507,6 @@ const Events = () => {
             </div>
           )}
         </section>
-        
       </div>
     </>
   );
