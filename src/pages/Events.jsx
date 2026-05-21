@@ -8,6 +8,7 @@ import {
   ChevronDown,
   MapPin,
 } from "lucide-react";
+import Footer from "../components/Footer";
 const Events = () => {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -180,8 +181,8 @@ const Events = () => {
           <div
             className="
       relative
-      w-[1146px]
-      h-[507px]
+      w-[900px]
+      h-[400px]
       rounded-[70px]
       overflow-hidden
       border-[5px]
@@ -235,8 +236,8 @@ const Events = () => {
                     <p
                       className="
                 text-white
-                text-[42px]
-                leading-[72px]
+                text-[30px]
+                leading-[45px]
                 font-light
                 tracking-wide
               "
@@ -391,8 +392,8 @@ const Events = () => {
                 key={item.id}
                 className="
     relative
-    w-[1146px]
-    h-[507px]
+    w-[900px]
+    h-[400px]
     rounded-[70px]
     overflow-hidden
     p-[5px]
@@ -465,7 +466,7 @@ const Events = () => {
           duration-300
         "
                     >
-                      load more
+                      read more
                     </button>
                   </div>
                 </div>
@@ -501,6 +502,7 @@ const Events = () => {
             </div>
           )}
         </section>
+        
       </div>
     </>
   );
