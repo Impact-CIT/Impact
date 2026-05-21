@@ -52,28 +52,36 @@ export const eventList = [
         title: "Global Summit 2024",
         date: "Dec 15, 2024",
         location: "Online / Metaverse",
-        image: "https://images.unsplash.com/photo-1540575861501-7ad0582371f3?q=80&w=800&auto=format&fit=crop"
+        image: "https://images.unsplash.com/photo-1540575861501-7ad0582371f3?q=80&w=800&auto=format&fit=crop",
+        link: "https://www.google.com"
+
     },
     {
         id: 2,
         title: "Community Workshop",
         date: "Jan 10, 2025",
         location: "New York, NY",
-        image: "https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&w=800&auto=format&fit=crop"
+        image: "https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&w=800&auto=format&fit=crop",
+        link: "https://www.google.com"
+
     },
     {
         id: 3,
         title: "Impact Awards Night",
         date: "Feb 22, 2025",
         location: "London, UK",
-        image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop"
+        image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop",
+        link: "https://www.google.com"
+
     },
         {
         id: 4,
         title: "Impact Awards Night",
         date: "Feb 22, 2025",
         location: "London, UK",
-        image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop"
+        image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop",
+        link: "https://www.google.com"
+
     }
 ];
  export const pastEventList =[
@@ -109,6 +117,6 @@ export const eventList = [
         title : "KalaiYugam",
         description : "qwer qwert tyuiop yuiop ertyujikolp.....................",
         image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop"
-
+        
     },
  ];
