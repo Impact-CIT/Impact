@@ -43,24 +43,27 @@ const Magazine = () => {
 
     if (loading) {
         return (
-            <div className="p-8 flex justify-center items-center min-h-[50vh]">
+            <div className="w-full min-h-screen flex justify-center items-center bg-[#080313]">
                 <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-accent-purple"></div>
             </div>
         );
     }
 
     return (
-        <div className="w-full min-h-screen bg-gradient-to-b from-[#080313] via-[#0c0d2d] to-[#080313] text-white">
+        /* Outer Wrapper: Stripped of padding classes (like p-8) so the gradient 
+          spans completely from the absolute left edge to the absolute right edge.
+        */
+        <div className="w-full min-h-screen flex flex-col bg-gradient-to-b from-[#080313] via-[#0c0d2d] to-[#080313] text-white">
             
             {/* Title Block */}
-            <div className="w-full text-center pt-1 pb-16 mb-4">
-                <h1 className="text-4xl md:text-5xl tracking-[0.25em] text-[#f1c40f] font-normal uppercase font-serif">
-                    Lumos Magazine
+            <div className="w-full text-center pt-8 pb-16 mb-4">
+                <h1 className="text-5xl md:text-6xl tracking-[0.08em] text-[#f1c40f] font-normal uppercase font-serif">
+                    LUMOS MAGAZINE
                 </h1>
             </div>
 
-            {/* Magazine Grid View Area */}
-            <main className="px-12 pb-24 max-w-7xl mx-auto">
+            {/* Magazine Grid View Area: Internal container holds the responsive padding instead */}
+            <main className="w-full max-w-7xl mx-auto px-8 pb-24 flex-grow">
                 <div className="grid-layout gap-y-16 gap-x-14">
                     {magazines && magazines.length > 0 ? (
                         magazines.map((item) => (
@@ -69,7 +72,6 @@ const Magazine = () => {
                                 href={item.pdfLink || "#"} 
                                 target="_blank" 
                                 rel="noreferrer" 
-                                /* Card size scaled down cleanly by dropping the max-width boundary down to 240px */
                                 className="flex flex-col items-center w-full max-w-[240px] mx-auto block group transition-all duration-300 ease-out hover:scale-105 active:scale-95"
                             >
                                 {/* Cover Frame */}
@@ -83,10 +85,10 @@ const Magazine = () => {
                                 
                                 {/* Label Text Parameters */}
                                 <div className="mt-4 text-center flex flex-col leading-tight">
-                                    <h2 className="text-base font-semibold text-[#f1c40f] tracking-wide m-0 p-0 transition-colors duration-300 group-hover:text-[#ffd954]">
+                                    <h2 className="text-sm font-normal text-[#f1c40f] tracking-wide m-0 p-0 transition-colors duration-300 group-hover:text-[#ffd954]">
                                         {item.issue || "Edition"}
                                     </h2>
-                                    <p className="text-gray-400 text-xs tracking-wider mt-[2.5px] mb-0 p-0 font-light">
+                                    <p className="text-[#f1c40f]/60 text-xs tracking-wider mt-[2.5px] mb-0 p-0 font-light transition-colors duration-300 group-hover:text-[#ffd954]/70">
                                         {item.date || "Jan 2026"}
                                     </p>
                                 </div>
