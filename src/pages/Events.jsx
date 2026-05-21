@@ -168,8 +168,11 @@ const Events = () => {
   }
 
   return (
-    <>
+    
       <div className="min-h-screen bg-[#17004d] text-white overflow-hidden">
+        <div className="w-full flex justify-center mt-24 mb-10">
+          <h1>Impact Initiatives</h1>
+        </div>
         <section className="w-full flex justify-center mt-24 overflow-hidden">
           <div
             className="
@@ -583,7 +586,7 @@ const Events = () => {
           )}
         </section>
       </div>
-    </>
+    
   );
 };
 
