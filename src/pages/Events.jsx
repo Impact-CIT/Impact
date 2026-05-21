@@ -16,6 +16,33 @@ const Events = () => {
   const [search, setSearch] = useState("");
   const [selectedMonth, setSelectedMonth] = useState("All");
   const [filterType, setFilterType] = useState("All");
+  const rollingCards = [
+    {
+      id: 1,
+      image: "/images/paalam.png",
+      text: "Paalam enables students to network with industry professionals, gaining a clear understanding of the skills and knowledge required to excel in their careers.",
+    },
+    {
+      id: 2,
+      image: "/images/xclusive.png",
+      text: "This live interview series features expertly crafted questions to address students' queries about various industries, providing insights from esteemed industry experts.",
+    },
+    {
+      id: 3,
+      image: "/images/reconnect.png",
+      text: "Reconnect allows students to connect with alumni of Chennai Institute of Technology, learning from their career paths and preparing themselves for diverse industries.",
+    },
+  ];
+
+  const [activeCard, setActiveCard] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setActiveCard((prev) => (prev + 1) % rollingCards.length);
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     const fetchEvents = async () => {
@@ -87,13 +114,11 @@ const Events = () => {
     const eventDate = new Date(event.date);
     const today = new Date();
 
-    // SEARCH
 
     const matchesSearch =
       event.title.toLowerCase().includes(search.toLowerCase()) ||
       event.location?.toLowerCase().includes(search.toLowerCase());
 
-    // MONTH FILTER
 
     const matchesMonth =
       selectedMonth === "All" ||
@@ -101,11 +126,10 @@ const Events = () => {
         month: "long",
       }) === selectedMonth;
 
-    // BUTTON FILTERS
+
 
     let matchesType = true;
 
-    // WEEKDAYS
 
     if (filterType === "Weekdays") {
       const day = eventDate.getDay();
@@ -113,13 +137,11 @@ const Events = () => {
       matchesType = day !== 0 && day !== 6;
     }
 
-    // POPULAR
 
     if (filterType === "Popular") {
       matchesType = event.id <= 2;
     }
 
-    // LATEST
 
     if (filterType === "Latest") {
       matchesType = eventDate >= today;
@@ -153,10 +175,100 @@ const Events = () => {
 
   return (
     <>
-      
       <div className="min-h-screen bg-[#17004d] text-white overflow-hidden">
+        <section className="w-full flex justify-center mt-24 overflow-hidden">
+          <div
+            className="
+      relative
+      w-[1146px]
+      h-[507px]
+      rounded-[70px]
+      overflow-hidden
+      border-[5px]
+      border-white/20
+      bg-[#2A2FA8]
+      shadow-2xl
+    "
+          >
+            
+
+            <div
+              className="flex h-full transition-transform duration-1000 ease-in-out"
+              style={{
+                width: `${rollingCards.length * 100}%`,
+                transform: `translateX(-${activeCard * (100 / rollingCards.length)}%)`,
+              }}
+            >
+              {rollingCards.map((card) => (
+                <div
+                  key={card.id}
+                  className="
+            w-full
+            h-full
+            flex
+            items-center
+            justify-between
+            px-14
+            shrink-0
+          "
+                  style={{
+                    width: `${100 / rollingCards.length}%`,
+                  }}
+                >
+                  
+
+                  <div className="w-[32%] flex justify-center items-center">
+                    <img
+                      src={card.image}
+                      alt="event"
+                      className="
+                max-w-full
+                max-h-[300px]
+                object-contain
+              "
+                    />
+                  </div>
+
+            
+
+                  <div className="w-[60%]">
+                    <p
+                      className="
+                text-white
+                text-[42px]
+                leading-[72px]
+                font-light
+                tracking-wide
+              "
+                    >
+                      {card.text}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            
+
+            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex gap-4">
+              {rollingCards.map((_, index) => (
+                <div
+                  key={index}
+                  className={`
+            w-4
+            h-4
+            rounded-full
+            transition-all
+            duration-300
+            ${activeCard === index ? "bg-white scale-125" : "bg-white/40"}
+          `}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
         <section className="w-[90%] mx-auto mt-32 flex flex-col lg:flex-row items-center justify-between gap-8">
-          {/* LEFT BOX */}
+        
 
           <div
             className="
@@ -178,15 +290,14 @@ const Events = () => {
             </h1>
           </div>
 
-          {/* FILTER BUTTON CONTAINER */}
+      
 
-          <div className="flex items-center gap-4"
-          >
-            {/* BUTTON 1 */}
+          <div className="flex items-center gap-4">
+            
 
             <button
               onClick={() => setFilterType("Weekdays")}
-      className={`
+              className={`
     px-6
     py-2
     rounded-full
@@ -196,19 +307,19 @@ const Events = () => {
     duration-300
     hover:scale-105
     ${
-        filterType === "Weekdays"
-            ? "bg-[#B9D9FF] text-black"
-            : "bg-white text-black"
+      filterType === "Weekdays"
+        ? "bg-[#B9D9FF] text-black"
+        : "bg-white text-black"
     }
 `}
             >
-              Weekdays            </button>
+              Weekdays{" "}
+            </button>
 
-            {/* BUTTON 2 */}
 
             <button
               onClick={() => setFilterType("Popular")}
-           className={`
+              className={`
     px-6
     py-2
     rounded-full
@@ -218,20 +329,19 @@ const Events = () => {
     duration-300
     hover:scale-105
     ${
-        filterType === "Popular"
-            ? "bg-[#B9D9FF] text-black"
-            : "bg-white text-black"
+      filterType === "Popular"
+        ? "bg-[#B9D9FF] text-black"
+        : "bg-white text-black"
     }
 `}
             >
               Popular
             </button>
 
-            {/* BUTTON 3 */}
 
             <button
               onClick={() => setFilterType("Latest")}
-            className={`
+              className={`
     px-6
     py-2
     rounded-full
@@ -241,9 +351,9 @@ const Events = () => {
     duration-300
     hover:scale-105
     ${
-        filterType === "Latest"
-            ? "bg-[#B9D9FF] text-black"
-            : "bg-white text-black"
+      filterType === "Latest"
+        ? "bg-[#B9D9FF] text-black"
+        : "bg-white text-black"
     }
 `}
             >
@@ -270,21 +380,16 @@ const Events = () => {
             ))}
           </div>
         </div>{" "}
-        {/* past Events */}
-       {/* Past Events */}
-<section className="w-[90%] mx-auto mt-32 pb-24">
-  <h1 className="text-5xl font-bold mb-16 text-white">
-    Past Events
-  </h1>
+    
+        <section className="w-[90%] mx-auto mt-32 pb-24">
+          <h1 className="text-5xl font-bold mb-16 text-white">Past Events</h1>
 
-  {/* Cards Grid */}
- <div className="flex flex-col items-center gap-20 w-full">
-    {filteredPastEvents
-      .slice(0, visiblePastEvents)
-      .map((item) => (
-       <div
-  key={item.id}
-  className="
+  
+          <div className="flex flex-col items-center gap-20 w-full">
+            {filteredPastEvents.slice(0, visiblePastEvents).map((item) => (
+              <div
+                key={item.id}
+                className="
     relative
     w-[1146px]
     h-[507px]
@@ -296,15 +401,15 @@ const Events = () => {
     duration-500
     hover:scale-[1.01]
   "
-  style={{
-    background:
-      "linear-gradient(142.08deg, rgba(255, 255, 255, 0.7) -5.03%, rgba(188, 188, 188, 0.85) 21.3%, rgba(101, 84, 169, 0.2) 49.04%, rgba(187, 187, 187, 0.5) 70.19%)",
-    boxShadow: "0px 4px 24px -1px #00000033",
-  }}
->
-  {/* INNER GLASS CARD */}
-  <div
-    className="
+                style={{
+                  background:
+                    "linear-gradient(142.08deg, rgba(255, 255, 255, 0.7) -5.03%, rgba(188, 188, 188, 0.85) 21.3%, rgba(101, 84, 169, 0.2) 49.04%, rgba(187, 187, 187, 0.5) 70.19%)",
+                  boxShadow: "0px 4px 24px -1px #00000033",
+                }}
+              >
+              
+                <div
+                  className="
       w-full
       h-full
       rounded-[65px]
@@ -313,37 +418,37 @@ const Events = () => {
       flex
       bg-white/10
     "
-    style={{
-      background:
-        "linear-gradient(153.32deg, rgba(255, 255, 255, 0.3) -65.62%, rgba(255, 255, 255, 0.1) 83.28%)",
-    }}
-  >
-    {/* IMAGE */}
-    <div className="w-[45%] h-80%">
-      <img
-        src={item.image}
-        alt={item.title}
-        className="
+                  style={{
+                    background:
+                      "linear-gradient(153.32deg, rgba(255, 255, 255, 0.3) -65.62%, rgba(255, 255, 255, 0.1) 83.28%)",
+                  }}
+                >
+              
+                  <div className="w-[45%] h-80%">
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      className="
           w-full
           h-full
           object-cover
           rounded-l-[65px]
         "
-      />
-    </div>
+                    />
+                  </div>
 
-    {/* CONTENT */}
-    <div className="flex-1 p-12 flex flex-col justify-center">
-      <h2 className="text-5xl font-bold text-white mb-6">
-        {item.title}
-      </h2>
+                
+                  <div className="flex-1 p-12 flex flex-col justify-center">
+                    <h2 className="text-5xl font-bold text-white mb-6">
+                      {item.title}
+                    </h2>
 
-      <p className="text-white/80 text-xl leading-10">
-        {item.description}
-      </p>
+                    <p className="text-white/80 text-xl leading-10">
+                      {item.description}
+                    </p>
 
-      <button
-        className="
+                    <button
+                      className="
           mt-10
           w-fit
           px-8
@@ -359,23 +464,21 @@ const Events = () => {
           transition-all
           duration-300
         "
-      >
-        Explore Event
-      </button>
-    </div>
-  </div>
-</div>
-      ))}
-  </div>
+                    >
+                      load more
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
 
-  {/* View More Button */}
-  {visiblePastEvents < filteredPastEvents.length && (
-    <div className="flex justify-center mt-16">
-      <button
-        onClick={() =>
-          setVisiblePastEvents((prev) => prev + 3)
-        }
-        className="
+        
+          {visiblePastEvents < filteredPastEvents.length && (
+            <div className="flex justify-center mt-16">
+              <button
+                onClick={() => setVisiblePastEvents((prev) => prev + 3)}
+                className="
           px-10
           py-4
           rounded-full
@@ -392,12 +495,12 @@ const Events = () => {
           duration-300
           shadow-2xl
         "
-      >
-        Load More
-      </button>
-    </div>
-  )}
-</section>
+              >
+                Load More
+              </button>
+            </div>
+          )}
+        </section>
       </div>
     </>
   );
