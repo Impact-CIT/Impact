@@ -13,7 +13,7 @@ const Events = () => {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pastEvents, setPastEvents] = useState([]);
-  const [visiblePastEvents, setVisiblePastEvents] = useState(3);
+  const [visiblePastEvents, setVisiblePastEvents] = useState(2);
   const [search, setSearch] = useState("");
   const [selectedMonth, setSelectedMonth] = useState("All");
   const [filterType, setFilterType] = useState("All");
@@ -173,16 +173,16 @@ const Events = () => {
 
   return (
 
-    <div className="min-h-screen bg-[#17004d] text-white overflow-hidden">
-      <div className="w-full flex justify-center mt-24 mb-10">
+    <div className="min-h-screen bg-[#17004d] text-white overflow-x-hidden ">
+      <div className="w-full flex justify-center mt-24 mb-10">  
         <h1>Impact Initiatives</h1>
       </div>
       <section className="w-full flex justify-center mt-24 px-6 overflow-hidden">
         <div
           className="
       relative
-      w-[900px]
-      h-[400px]
+      w-[1100px]
+      h-[500px]
       rounded-[70px]
       overflow-hidden
       p-[5px]
@@ -227,8 +227,8 @@ const Events = () => {
                     <div
                       className="
                   relative
-                  w-[300px]
-                  h-[300px]
+                  w-[400px]
+                  h-[400px]
                   rounded-[42px]
                   overflow-hidden
                   border border-white/15
@@ -260,7 +260,7 @@ const Events = () => {
                     <h2
                       className="
                   text-white
-                  text-[46px]
+                  text-[60px]
                   leading-[52px]
                   font-black
                   tracking-[-0.03em]
@@ -274,11 +274,11 @@ const Events = () => {
                       className="
                   mt-4
                   text-white/90
-                  text-[24px]
-                  leading-[40px]
+                  text-[34px]
+                  leading-[44px]
                   font-medium
                   font-[Poppins]
-                  max-w-[400px]
+                  max-w-[700px]
                 "
                     >
                       {card.text}
@@ -529,8 +529,8 @@ const Events = () => {
               key={item.id}
               className="
     relative
-    w-[900px]
-    h-[400px]
+    w-[1100px]
+    h-[500px]
     rounded-[70px]
     overflow-hidden
     p-[5px]

@@ -75,7 +75,40 @@ export const eventList = [
 
     },
         {
-        id: 4,
+        id: 7,
+        title: "Impact Awards Night",
+        date: "Feb 22, 2025",
+        location: "London, UK",
+        image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop",
+        link: "https://www.google.com"
+
+    },
+    {
+        id: 8,
+        title: "Impact Awards Night",
+        date: "Feb 22, 2025",
+        location: "London, UK",
+        image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop",
+        link: "https://www.google.com"
+
+    },{
+        id: 9,
+        title: "Impact Awards Night",
+        date: "Feb 22, 2025",
+        location: "London, UK",
+        image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop",
+        link: "https://www.google.com"
+
+    },{
+        id: 6,
+        title: "Impact Awards Night",
+        date: "Feb 22, 2025",
+        location: "London, UK",
+        image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop",
+        link: "https://www.google.com"
+
+    },{
+        id: 5,
         title: "Impact Awards Night",
         date: "Feb 22, 2025",
         location: "London, UK",
