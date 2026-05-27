@@ -20,17 +20,21 @@ const Events = () => {
   const rollingCards = [
     {
       id: 1,
-      image: "/images/paalam.png",
+      title: "Paalam",
+      image: "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?q=80&w=800&auto=format&fit=crop",
       text: "Paalam enables students to network with industry professionals, gaining a clear understanding of the skills and knowledge required to excel in their careers.",
     },
     {
       id: 2,
-      image: "/images/xclusive.png",
+      title: "X-Clusiv",
+
+      image: "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?q=80&w=800&auto=format&fit=crop",
       text: "This live interview series features expertly crafted questions to address students' queries about various industries, providing insights from esteemed industry experts.",
     },
     {
       id: 3,
-      image: "/images/reconnect.png",
+      title: "Re-connect",
+      image: "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?q=80&w=800&auto=format&fit=crop",
       text: "Reconnect allows students to connect with alumni of Chennai Institute of Technology, learning from their career paths and preparing themselves for diverse industries.",
     },
   ];
@@ -168,69 +172,114 @@ const Events = () => {
   }
 
   return (
-    
-      <div className="min-h-screen bg-[#17004d] text-white overflow-hidden">
-        <div className="w-full flex justify-center mt-24 mb-10">
-          <h1>Impact Initiatives</h1>
-        </div>
-        <section className="w-full flex justify-center mt-24 overflow-hidden">
-          <div
-            className="
+
+    <div className="min-h-screen bg-[#17004d] text-white overflow-hidden">
+      <div className="w-full flex justify-center mt-24 mb-10">
+        <h1>Impact Initiatives</h1>
+      </div>
+      <section className="w-full flex justify-center mt-24 px-6 overflow-hidden">
+        <div
+          className="
       relative
       w-[900px]
       h-[400px]
       rounded-[70px]
       overflow-hidden
-      border-[5px]
-      border-white/20
-      bg-[#2A2FA8]
-      shadow-2xl
+      p-[5px]
+      mx-auto
+      transition-all
+      duration-500
+      hover:scale-[1.01]
+      bg-gradient-to-br
+      from-white/10
+      to-white/5
+      shadow-[0_25px_70px_rgba(0,0,0,0.28)]
     "
-          >
+        >
+          <div className="w-full h-full rounded-[65px] bg-[#2A2FA8] overflow-hidden">
             <div
               className="flex h-full transition-transform duration-1000 ease-in-out"
               style={{
                 width: `${rollingCards.length * 100}%`,
-                transform: `translateX(-${activeCard * (100 / rollingCards.length)}%)`,
+                transform: `translateX(-${activeCard * (100 / rollingCards.length)
+                  }%)`,
               }}
             >
               {rollingCards.map((card) => (
                 <div
                   key={card.id}
                   className="
-            w-full
-            h-full
-            flex
-            items-center
-            justify-between
-            px-14
-            shrink-0
-          "
+              w-full
+              h-full
+              shrink-0
+              flex
+              items-center
+              justify-between
+              px-12
+              py-8
+              gap-8
+            "
                   style={{
                     width: `${100 / rollingCards.length}%`,
                   }}
                 >
-                  <div className="w-[32%] flex justify-center items-center">
-                    <img
-                      src={card.image}
-                      alt="event"
+                  <div className="w-1/2 h-full flex items-center justify-center">
+                    <div
                       className="
-                max-w-full
-                max-h-[300px]
-                object-contain
-              "
-                    />
+                  relative
+                  w-[300px]
+                  h-[300px]
+                  rounded-[42px]
+                  overflow-hidden
+                  border border-white/15
+                  bg-white/5
+                  backdrop-blur-xl
+                  shadow-[0_18px_40px_rgba(0,0,0,0.25)]
+                "
+                    >
+
+                      <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent z-10" />
+
+                      <img
+                        src={card.image}
+                        alt={card.title}
+                        className="
+                    w-full
+                    h-full
+                    object-cover
+                    transition-transform
+                    duration-500
+                    hover:scale-105
+                  "
+                      />
+                    </div>
                   </div>
 
-                  <div className="w-[60%]">
+
+                  <div className="w-1/2 h-full flex flex-col justify-center -mt-10">
+                    <h2
+                      className="
+                  text-white
+                  text-[46px]
+                  leading-[52px]
+                  font-black
+                  tracking-[-0.03em]
+                  font-[Montserrat]
+                "
+                    >
+                      {card.title}
+                    </h2>
+
                     <p
                       className="
-                text-white
-                text-[30px]
-                leading-[45px]
-                font-light
-                tracking-wide
-              "
+                  mt-4
+                  text-white/90
+                  text-[24px]
+                  leading-[40px]
+                  font-medium
+                  font-[Poppins]
+                  max-w-[400px]
+                "
                     >
                       {card.text}
                     </p>
@@ -239,26 +288,29 @@ const Events = () => {
               ))}
             </div>
 
-            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex gap-4">
+
+            <div className="absolute bottom-7 left-1/2 -translate-x-1/2 flex items-center gap-3">
               {rollingCards.map((_, index) => (
                 <div
                   key={index}
                   className={`
-            w-4
-            h-4
-            rounded-full
-            transition-all
-            duration-300
-            ${activeCard === index ? "bg-white scale-125" : "bg-white/40"}
-          `}
+              rounded-full
+              transition-all
+              duration-300
+              ${activeCard === index
+                      ? "w-8 h-2.5 bg-white"
+                      : "w-2.5 h-2.5 bg-white/40"
+                    }
+            `}
                 />
               ))}
             </div>
           </div>
-        </section>
-        <section className="w-[90%] mx-auto mt-32 flex flex-col lg:flex-row items-center justify-between gap-8">
-          <div
-            className="
+        </div>
+      </section>
+      <section className="w-[90%] mx-auto mt-32 flex flex-col lg:flex-row items-center justify-between gap-8">
+        <div
+          className="
         w-[425px]
         h-[108px]
         rounded-[20px]
@@ -270,17 +322,37 @@ const Events = () => {
         justify-center
         shadow-xl
     "
+        >
+          <h1 className="text-[#1D275F] text-4xl font-bold text-center leading-[50px]">
+            Upcoming Events
+            <br />& Conference
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-4">
+          <button
+            onClick={() => setFilterType("Weekdays")}
+            className={`
+    px-6
+    py-2
+    rounded-full
+    text-sm
+    font-medium
+    transition-all
+    duration-300
+    hover:scale-105
+    ${filterType === "Weekdays"
+                ? "bg-[#B9D9FF] text-black"
+                : "bg-white text-black"
+              }
+`}
           >
-            <h1 className="text-[#1D275F] text-4xl font-bold text-center leading-[50px]">
-              Upcoming Events
-              <br />& Conference
-            </h1>
-          </div>
+            Weekdays{" "}
+          </button>
 
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setFilterType("Weekdays")}
-              className={`
+          <button
+            onClick={() => setFilterType("Popular")}
+            className={`
     px-6
     py-2
     rounded-full
@@ -289,19 +361,18 @@ const Events = () => {
     transition-all
     duration-300
     hover:scale-105
-    ${
-      filterType === "Weekdays"
-        ? "bg-[#B9D9FF] text-black"
-        : "bg-white text-black"
-    }
+    ${filterType === "Popular"
+                ? "bg-[#B9D9FF] text-black"
+                : "bg-white text-black"
+              }
 `}
-            >
-              Weekdays{" "}
-            </button>
+          >
+            Popular
+          </button>
 
-            <button
-              onClick={() => setFilterType("Popular")}
-              className={`
+          <button
+            onClick={() => setFilterType("Latest")}
+            className={`
     px-6
     py-2
     rounded-full
@@ -310,41 +381,19 @@ const Events = () => {
     transition-all
     duration-300
     hover:scale-105
-    ${
-      filterType === "Popular"
-        ? "bg-[#B9D9FF] text-black"
-        : "bg-white text-black"
-    }
+    ${filterType === "Latest"
+                ? "bg-[#B9D9FF] text-black"
+                : "bg-white text-black"
+              }
 `}
-            >
-              Popular
-            </button>
-
-            <button
-              onClick={() => setFilterType("Latest")}
-              className={`
-    px-6
-    py-2
-    rounded-full
-    text-sm
-    font-medium
-    transition-all
-    duration-300
-    hover:scale-105
-    ${
-      filterType === "Latest"
-        ? "bg-[#B9D9FF] text-black"
-        : "bg-white text-black"
-    }
-`}
-            >
-              Latest
-            </button>
-          </div>
-        </section>
-        <div className="w-[90%] mx-auto mt-10 flex justify-center">
-          <div
-            className="
+          >
+            Latest
+          </button>
+        </div>
+      </section>
+      <div className="w-[90%] mx-auto mt-10 flex justify-center">
+        <div
+          className="
       w-full
       max-w-[700px]
       h-[60px]
@@ -357,15 +406,15 @@ const Events = () => {
       border
       border-white/20
     "
-          >
-            <Search className="text-gray-500 mr-4" size={24} />
+        >
+          <Search className="text-gray-500 mr-4" size={24} />
 
-            <input
-              type="text"
-              placeholder="Search events..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="
+          <input
+            type="text"
+            placeholder="Search events..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="
         w-full
         bg-transparent
         outline-none
@@ -373,11 +422,11 @@ const Events = () => {
         placeholder:text-gray-500
         text-lg
       "
-            />
-          </div>
+          />
         </div>
-        <div
-          className="
+      </div>
+      <div
+        className="
     w-[90%]
     mx-auto
     mt-14
@@ -388,13 +437,14 @@ const Events = () => {
     gap-12
     pb-20
   "
-        >
-          {filteredUpcomingEvents.map((event) => (
-            <div
-              key={event.id}
-              className="
+      >
+        {filteredUpcomingEvents.map((event) => (
+          <div
+            key={event.id}
+            className="
         relative
-        w-[260px]
+        w-[350px]
+        h-[550px]
         bg-white
         rounded-[22px]
         overflow-hidden
@@ -404,51 +454,51 @@ const Events = () => {
         hover:scale-105
         mx-auto
       "
-            >
-              <div className="relative">
-                <img
-                  src={event.image}
-                  alt={event.title}
-                  className="
+          >
+            <div className="relative">
+              <img
+                src={event.image}
+                alt={event.title}
+                className="
             w-full
             h-[300px]
             object-cover
           "
-                />
-              </div>
+              />
+            </div>
 
-              <div className="p-4">
-                <p className="text-[#4A3AFF] text-[12px] font-semibold mb-2">
-                  {new Date(event.date).toLocaleString("default", {
-                    month: "short",
-                  })}
-                </p>
+            <div className="p-4">
+              <p className="text-[#4A3AFF] text-[12px] font-semibold mb-2">
+                {new Date(event.date).toLocaleString("default", {
+                  month: "short",
+                })}
+              </p>
 
-                <div className="flex gap-4">
-                  <div>
-                    <h1 className="text-4xl font-bold text-black leading-none">
-                      {new Date(event.date).getDate()}
-                    </h1>
-                  </div>
-
-                  <div className="flex-1">
-                    <h2 className="text-[16px] font-bold text-black leading-5">
-                      {event.title}
-                    </h2>
-
-                    <div className="mt-3 space-y-1 text-[13px] text-gray-600">
-                      <p>› {event.date}</p>
-                      <p>› {event.location}</p>
-                      <p>› {event.title}</p>
-                    </div>
-                  </div>
+              <div className="flex gap-4">
+                <div>
+                  <h1 className="text-4xl font-bold text-black leading-none">
+                    {new Date(event.date).getDate()}
+                  </h1>
                 </div>
 
-                <a
-                  href={event.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="
+                <div className="flex-1">
+                  <h2 className="text-[16px] font-bold text-black leading-5">
+                    {event.title}
+                  </h2>
+
+                  <div className="mt-3 space-y-1 text-[13px] text-gray-600">
+                    <p>› {event.date}</p>
+                    <p>› {event.location}</p>
+                    <p>› {event.title}</p>
+                  </div>
+                </div>
+              </div>
+
+              <a
+                href={event.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="
             mt-5
             w-full
             flex
@@ -463,21 +513,21 @@ const Events = () => {
             duration-300
             hover:bg-black
           "
-                >
-                  Register
-                </a>
-              </div>
+              >
+                Register
+              </a>
             </div>
-          ))}
-        </div>{" "}
-        <section className="w-[90%] mx-auto mt-32 pb-24">
-          <h1 className="text-5xl font-bold mb-16 text-white">Past Events</h1>
+          </div>
+        ))}
+      </div>{" "}
+      <section className="w-[90%] mx-auto mt-32 pb-24">
+        <h1 className="text-5xl font-bold mb-16 text-white">Past Events</h1>
 
-          <div className="flex flex-col items-center gap-20 w-full">
-            {filteredPastEvents.slice(0, visiblePastEvents).map((item) => (
-              <div
-                key={item.id}
-                className="
+        <div className="flex flex-col items-center gap-20 w-full">
+          {filteredPastEvents.slice(0, visiblePastEvents).map((item) => (
+            <div
+              key={item.id}
+              className="
     relative
     w-[900px]
     h-[400px]
@@ -489,14 +539,14 @@ const Events = () => {
     duration-500
     hover:scale-[1.01]
   "
-                style={{
-                  background:
-                    "linear-gradient(142.08deg, rgba(255, 255, 255, 0.7) -5.03%, rgba(188, 188, 188, 0.85) 21.3%, rgba(101, 84, 169, 0.2) 49.04%, rgba(187, 187, 187, 0.5) 70.19%)",
-                  boxShadow: "0px 4px 24px -1px #00000033",
-                }}
-              >
-                <div
-                  className="
+              style={{
+                background:
+                  "linear-gradient(142.08deg, rgba(255, 255, 255, 0.7) -5.03%, rgba(188, 188, 188, 0.85) 21.3%, rgba(101, 84, 169, 0.2) 49.04%, rgba(187, 187, 187, 0.5) 70.19%)",
+                boxShadow: "0px 4px 24px -1px #00000033",
+              }}
+            >
+              <div
+                className="
       w-full
       h-full
       rounded-[65px]
@@ -505,35 +555,35 @@ const Events = () => {
       flex
       bg-white/10
     "
-                  style={{
-                    background:
-                      "linear-gradient(153.32deg, rgba(255, 255, 255, 0.3) -65.62%, rgba(255, 255, 255, 0.1) 83.28%)",
-                  }}
-                >
-                  <div className="w-[45%] h-80%">
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      className="
+                style={{
+                  background:
+                    "linear-gradient(153.32deg, rgba(255, 255, 255, 0.3) -65.62%, rgba(255, 255, 255, 0.1) 83.28%)",
+                }}
+              >
+                <div className="w-[45%] h-80%">
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    className="
           w-full
           h-full
           object-cover
           rounded-l-[65px]
         "
-                    />
-                  </div>
+                  />
+                </div>
 
-                  <div className="flex-1 p-12 flex flex-col justify-center">
-                    <h2 className="text-5xl font-bold text-white mb-6">
-                      {item.title}
-                    </h2>
+                <div className="flex-1 p-12 flex flex-col justify-center">
+                  <h2 className="text-5xl font-bold text-white mb-6">
+                    {item.title}
+                  </h2>
 
-                    <p className="text-white/80 text-xl leading-10">
-                      {item.description}
-                    </p>
+                  <p className="text-white/80 text-xl leading-10">
+                    {item.description}
+                  </p>
 
-                    <button
-                      className="
+                  <button
+                    className="
           mt-10
           w-fit
           px-8
@@ -549,20 +599,20 @@ const Events = () => {
           transition-all
           duration-300
         "
-                    >
-                      read more
-                    </button>
-                  </div>
+                  >
+                    read more
+                  </button>
                 </div>
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
+        </div>
 
-          {visiblePastEvents < filteredPastEvents.length && (
-            <div className="flex justify-center mt-16">
-              <button
-                onClick={() => setVisiblePastEvents((prev) => prev + 3)}
-                className="
+        {visiblePastEvents < filteredPastEvents.length && (
+          <div className="flex justify-center mt-16">
+            <button
+              onClick={() => setVisiblePastEvents((prev) => prev + 3)}
+              className="
           px-10
           py-4
           rounded-full
@@ -579,14 +629,14 @@ const Events = () => {
           duration-300
           shadow-2xl
         "
-              >
-                Load More
-              </button>
-            </div>
-          )}
-        </section>
-      </div>
-    
+            >
+              Load More
+            </button>
+          </div>
+        )}
+      </section>
+    </div>
+
   );
 };
 
