@@ -189,14 +189,17 @@ const Events = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#17004d] text-white overflow-x-hidden">
+    <div 
+      className="min-h-screen w-full text-white overflow-x-hidden"
+      style={{ background: "linear-gradient(180deg, #1A0A3E 0%, #282D9B 50%, #1A0A3E 100%)" }}
+    >
       <div className="w-full flex justify-center mt-24 mb-10">
         <h1 className="font-['IBM_Plex_Serif'] text-5xl">
           Impact Initiatives
         </h1>
       </div>
 
-      <section className="w-full flex justify-center mt-24 px-6 overflow-hidden">
+      <section className="w-full flex justify-center mt-24 px-6">
         <div
           className="
             relative
@@ -204,18 +207,21 @@ const Events = () => {
             h-[500px]
             rounded-[70px]
             overflow-hidden
-            p-[5px]
             mx-auto
             transition-all
             duration-500
             hover:scale-[1.01]
-            bg-gradient-to-br
-            from-white/10
-            to-white/5
-            shadow-[0_25px_70px_rgba(0,0,0,0.28)]
           "
+          style={{
+            boxShadow: "0px 4px 4px 4px #19569c93",
+          }}
         >
-          <div className="w-full h-full rounded-[65px] bg-[#2A2FA8] overflow-hidden">
+          <div 
+            className="w-full h-full rounded-[65px] overflow-hidden"
+            style={{
+              background: "linear-gradient(71.86deg, rgba(0, 0, 0, 0.8) 13.23%, rgba(84, 32, 180, 0) 98.65%)"
+            }}
+          >
             <div
               className="flex h-full transition-transform duration-1000 ease-in-out"
               style={{
@@ -507,10 +513,12 @@ const Events = () => {
         ))}
       </div>
 
-      <section className="w-[90%] mx-auto mt-32 pb-24">
-        <h1 className="text-5xl mb-16 text-white font-['IBM_Plex_Serif']">
-          Past Events
-        </h1>
+      <section className="w-[90%] mx-auto mt-12 pb-24">
+        <div className="w-full flex justify-center mt-8 mb-10">
+          <h1 className="font-['IBM_Plex_Serif'] text-5xl">
+            Past Events
+          </h1>
+        </div>
 
         <div className="flex flex-col items-center gap-20 w-full">
           {filteredPastEvents
@@ -531,8 +539,7 @@ const Events = () => {
                   hover:scale-[1.01]
                 "
                 style={{
-                  background:
-                    "linear-gradient(142.08deg, rgba(255, 255, 255, 0.7) -5.03%, rgba(188, 188, 188, 0.85) 21.3%, rgba(101, 84, 169, 0.2) 49.04%, rgba(187, 187, 187, 0.5) 70.19%)",
+                  background: "linear-gradient(180deg, #222557 0%, #5058D1 100%)",
                   boxShadow: "0px 4px 24px -1px #00000033",
                 }}
               >
@@ -573,6 +580,8 @@ const Events = () => {
                     <p className="text-white/80 text-xl leading-10 font-['Artifika']">
                       {item.description}
                     </p>
+
+                   
                   </div>
                 </div>
               </div>
