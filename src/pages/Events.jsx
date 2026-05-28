@@ -194,7 +194,7 @@ const Events = () => {
       style={{ background: "linear-gradient(180deg, #1A0A3E 0%, #282D9B 50%, #1A0A3E 100%)" }}
     >
       <div className="w-full flex justify-center mt-24 mb-10">
-        <h1 className="font-['IBM_Plex_Serif'] text-5xl">
+        <h1 className="font-['IBM_Plex_Serif']  text-5xl">
           Impact Initiatives
         </h1>
       </div>
