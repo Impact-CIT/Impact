@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from "react";
+
+
 import { supabase } from "../lib/supabase";
 import { eventList as mockEvents, pastEventList } from "../data/mockData";
+
 import {
   Search,
   CalendarDays,
@@ -8,7 +11,9 @@ import {
   ChevronDown,
   MapPin,
 } from "lucide-react";
+
 import Footer from "../components/Footer";
+
 const Events = () => {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -17,25 +22,31 @@ const Events = () => {
   const [search, setSearch] = useState("");
   const [selectedMonth, setSelectedMonth] = useState("All");
   const [filterType, setFilterType] = useState("All");
+
   const rollingCards = [
     {
       id: 1,
       title: "Paalam",
-      image: "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?q=80&w=800&auto=format&fit=crop",
-      text: "Paalam enables students to network with industry professionals, gaining a clear understanding of the skills and knowledge required to excel in their careers.",
+      image:
+        "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?q=80&w=800&auto=format&fit=crop",
+      text:
+        "Paalam enables students to network with industry professionals, gaining a clear understanding of the skills and knowledge required to excel in their careers.",
     },
     {
       id: 2,
       title: "X-Clusiv",
-
-      image: "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?q=80&w=800&auto=format&fit=crop",
-      text: "This live interview series features expertly crafted questions to address students' queries about various industries, providing insights from esteemed industry experts.",
+      image:
+        "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?q=80&w=800&auto=format&fit=crop",
+      text:
+        "This live interview series features expertly crafted questions to address students' queries about various industries, providing insights from esteemed industry experts.",
     },
     {
       id: 3,
       title: "Re-connect",
-      image: "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?q=80&w=800&auto=format&fit=crop",
-      text: "Reconnect allows students to connect with alumni of Chennai Institute of Technology, learning from their career paths and preparing themselves for diverse industries.",
+      image:
+        "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?q=80&w=800&auto=format&fit=crop",
+      text:
+        "Reconnect allows students to connect with alumni of Chennai Institute of Technology, learning from their career paths and preparing themselves for diverse industries.",
     },
   ];
 
@@ -53,6 +64,7 @@ const Events = () => {
     const fetchEvents = async () => {
       try {
         setLoading(true);
+
         const { data: upcomingData, error: upcomingError } = await supabase
           .from("events")
           .select("*")
@@ -68,14 +80,17 @@ const Events = () => {
             location: item.location,
             image: item.image_url,
           }));
+
           setEvents(mappedData);
         } else {
           setEvents(mockEvents);
         }
+
         const { data: pastData, error: pastError } = await supabase
           .from("past_events")
           .select("*")
           .order("created_at", { ascending: false });
+
         if (pastError) throw pastError;
 
         if (pastData && pastData.length > 0) {
@@ -101,6 +116,7 @@ const Events = () => {
 
     fetchEvents();
   }, []);
+
   const allEvents = [...events, ...pastEvents];
 
   const months = [
@@ -111,10 +127,11 @@ const Events = () => {
         .map((event) =>
           new Date(event.date).toLocaleString("default", {
             month: "long",
-          }),
-        ),
+          })
+        )
     ),
   ];
+
   const filteredUpcomingEvents = events.filter((event) => {
     const eventDate = new Date(event.date);
     const today = new Date();
@@ -133,7 +150,6 @@ const Events = () => {
 
     if (filterType === "Weekdays") {
       const day = eventDate.getDay();
-
       matchesType = day !== 0 && day !== 6;
     }
 
@@ -147,6 +163,7 @@ const Events = () => {
 
     return matchesSearch && matchesMonth && matchesType;
   });
+
   const filteredPastEvents = pastEvents.filter((event) => {
     const matchesSearch = event.title
       .toLowerCase()
@@ -172,53 +189,56 @@ const Events = () => {
   }
 
   return (
-
-    <div className="min-h-screen bg-[#17004d] text-white overflow-x-hidden ">
-      <div className="w-full flex justify-center mt-24 mb-10">  
-        <h1>Impact Initiatives</h1>
+    <div className="min-h-screen bg-[#17004d] text-white overflow-x-hidden">
+      <div className="w-full flex justify-center mt-24 mb-10">
+        <h1 className="font-['IBM_Plex_Serif'] text-5xl">
+          Impact Initiatives
+        </h1>
       </div>
+
       <section className="w-full flex justify-center mt-24 px-6 overflow-hidden">
         <div
           className="
-      relative
-      w-[1100px]
-      h-[500px]
-      rounded-[70px]
-      overflow-hidden
-      p-[5px]
-      mx-auto
-      transition-all
-      duration-500
-      hover:scale-[1.01]
-      bg-gradient-to-br
-      from-white/10
-      to-white/5
-      shadow-[0_25px_70px_rgba(0,0,0,0.28)]
-    "
+            relative
+            w-[1100px]
+            h-[500px]
+            rounded-[70px]
+            overflow-hidden
+            p-[5px]
+            mx-auto
+            transition-all
+            duration-500
+            hover:scale-[1.01]
+            bg-gradient-to-br
+            from-white/10
+            to-white/5
+            shadow-[0_25px_70px_rgba(0,0,0,0.28)]
+          "
         >
           <div className="w-full h-full rounded-[65px] bg-[#2A2FA8] overflow-hidden">
             <div
               className="flex h-full transition-transform duration-1000 ease-in-out"
               style={{
                 width: `${rollingCards.length * 100}%`,
-                transform: `translateX(-${activeCard * (100 / rollingCards.length)
-                  }%)`,
+                transform: `translateX(-${
+                  activeCard * (100 / rollingCards.length)
+                }%)`,
               }}
             >
               {rollingCards.map((card) => (
                 <div
                   key={card.id}
                   className="
-              w-full
-              h-full
-              shrink-0
-              flex
-              items-center
-              justify-between
-              px-12
-              py-8
-              gap-8
-            "
+                    w-full
+                    h-full
+                    shrink-0
+                    flex
+                    items-center
+                    justify-between
+                    px-12
+                    py-8
+                    gap-8
+                  "
                   style={{
                     width: `${100 / rollingCards.length}%`,
                   }}
@@ -226,60 +246,58 @@ const Events = () => {
                   <div className="w-1/2 h-full flex items-center justify-center">
                     <div
                       className="
-                  relative
-                  w-[400px]
-                  h-[400px]
-                  rounded-[42px]
-                  overflow-hidden
-                  border border-white/15
-                  bg-white/5
-                  backdrop-blur-xl
-                  shadow-[0_18px_40px_rgba(0,0,0,0.25)]
-                "
+                        relative
+                        w-[400px]
+                        h-[400px]
+                        rounded-[42px]
+                        overflow-hidden
+                        border border-white/15
+                        bg-white/5
+                        backdrop-blur-xl
+                        shadow-[0_18px_40px_rgba(0,0,0,0.25)]
+                      "
                     >
-
                       <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent z-10" />
 
                       <img
                         src={card.image}
                         alt={card.title}
                         className="
-                    w-full
-                    h-full
-                    object-cover
-                    transition-transform
-                    duration-500
-                    hover:scale-105
-                  "
+                          w-full
+                          h-full
+                          object-cover
+                          transition-transform
+                          duration-500
+                          hover:scale-105
+                        "
                       />
                     </div>
                   </div>
 
-
                   <div className="w-1/2 h-full flex flex-col justify-center -mt-10">
                     <h2
                       className="
-                  text-white
-                  text-[60px]
-                  leading-[52px]
-                  font-black
-                  tracking-[-0.03em]
-                  font-[Montserrat]
-                "
+                        text-white
+                        text-[60px]
+                        leading-[42px]
+                        font-black
+                        tracking-[-0.03em]
+                        font-['IBM_Plex_Serif']
+                    "
                     >
                       {card.title}
                     </h2>
 
                     <p
                       className="
-                  mt-4
-                  text-white/90
-                  text-[34px]
-                  leading-[44px]
-                  font-medium
-                  font-[Poppins]
-                  max-w-[700px]
-                "
+                        mt-10
+                        text-white/90
+                        text-[24px]
+                        leading-[44px]
+                        font-normal
+                        font-['Artifika']
+                        max-w-[700px]
+                      "
                     >
                       {card.text}
                     </p>
@@ -288,124 +306,90 @@ const Events = () => {
               ))}
             </div>
 
-
             <div className="absolute bottom-7 left-1/2 -translate-x-1/2 flex items-center gap-3">
               {rollingCards.map((_, index) => (
                 <div
                   key={index}
                   className={`
-              rounded-full
-              transition-all
-              duration-300
-              ${activeCard === index
-                      ? "w-8 h-2.5 bg-white"
-                      : "w-2.5 h-2.5 bg-white/40"
+                    rounded-full
+                    transition-all
+                    duration-300
+                    ${
+                      activeCard === index
+                        ? "w-8 h-2.5 bg-white"
+                        : "w-2.5 h-2.5 bg-white/40"
                     }
-            `}
+                  `}
                 />
               ))}
             </div>
           </div>
         </div>
       </section>
+
       <section className="w-[90%] mx-auto mt-32 flex flex-col lg:flex-row items-center justify-between gap-8">
         <div
           className="
-        w-[425px]
-        h-[108px]
-        rounded-[20px]
-        bg-white
-        border-2
-        border-[#1D275F]
-        flex
-        items-center
-        justify-center
-        shadow-xl
-    "
+            w-[425px]
+            h-[108px]
+            rounded-[20px]
+            bg-white
+            border-2
+            border-[#1D275F]
+            flex
+            items-center
+            justify-center
+            shadow-xl
+          "
         >
-          <h1 className="text-[#1D275F] text-4xl font-bold text-center leading-[50px]">
+          <h1 className="text-[#1D275F] text-4xl font-bold text-center leading-[50px] font-['IBM_Plex_Serif']">
             Upcoming Events
             <br />& Conference
           </h1>
         </div>
 
         <div className="flex items-center gap-4">
-          <button
-            onClick={() => setFilterType("Weekdays")}
-            className={`
-    px-6
-    py-2
-    rounded-full
-    text-sm
-    font-medium
-    transition-all
-    duration-300
-    hover:scale-105
-    ${filterType === "Weekdays"
-                ? "bg-[#B9D9FF] text-black"
-                : "bg-white text-black"
-              }
-`}
-          >
-            Weekdays{" "}
-          </button>
-
-          <button
-            onClick={() => setFilterType("Popular")}
-            className={`
-    px-6
-    py-2
-    rounded-full
-    text-sm
-    font-medium
-    transition-all
-    duration-300
-    hover:scale-105
-    ${filterType === "Popular"
-                ? "bg-[#B9D9FF] text-black"
-                : "bg-white text-black"
-              }
-`}
-          >
-            Popular
-          </button>
-
-          <button
-            onClick={() => setFilterType("Latest")}
-            className={`
-    px-6
-    py-2
-    rounded-full
-    text-sm
-    font-medium
-    transition-all
-    duration-300
-    hover:scale-105
-    ${filterType === "Latest"
-                ? "bg-[#B9D9FF] text-black"
-                : "bg-white text-black"
-              }
-`}
-          >
-            Latest
-          </button>
+          {["Weekdays", "Popular", "Latest"].map((type) => (
+            <button
+              key={type}
+              onClick={() => setFilterType(type)}
+              className={`
+                px-6
+                py-2
+                rounded-full
+                text-sm
+                transition-all
+                duration-300
+                hover:scale-105
+                font-['Artifika']
+                ${
+                  filterType === type
+                    ? "bg-[#B9D9FF] text-black"
+                    : "bg-white text-black"
+                }
+              `}
+            >
+              {type}
+            </button>
+          ))}
         </div>
       </section>
+
       <div className="w-[90%] mx-auto mt-10 flex justify-center">
         <div
           className="
-      w-full
-      max-w-[700px]
-      h-[60px]
-      bg-white
-      rounded-full
-      flex
-      items-center
-      px-6
-      shadow-2xl
-      border
-      border-white/20
-    "
+            w-full
+            max-w-[700px]
+            h-[60px]
+            bg-white
+            rounded-full
+            flex
+            items-center
+            px-6
+            shadow-2xl
+            border
+            border-white/20
+          "
         >
           <Search className="text-gray-500 mr-4" size={24} />
 
@@ -415,60 +399,62 @@ const Events = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="
-        w-full
-        bg-transparent
-        outline-none
-        text-black
-        placeholder:text-gray-500
-        text-lg
-      "
+              w-full
+              bg-transparent
+              outline-none
+              text-black
+              placeholder:text-gray-500
+              text-lg
+              font-['Artifika']
+            "
           />
         </div>
       </div>
+
       <div
         className="
-    w-[90%]
-    mx-auto
-    mt-14
-    grid
-    grid-cols-1
-    sm:grid-cols-2
-    lg:grid-cols-3
-    gap-12
-    pb-20
-  "
+          w-[90%]
+          mx-auto
+          mt-14
+          grid
+          grid-cols-1
+          sm:grid-cols-2
+          lg:grid-cols-3
+          gap-12
+          pb-20
+        "
       >
         {filteredUpcomingEvents.map((event) => (
           <div
             key={event.id}
             className="
-        relative
-        w-[350px]
-        h-[550px]
-        bg-white
-        rounded-[22px]
-        overflow-hidden
-        shadow-2xl
-        transition-all
-        duration-300
-        hover:scale-105
-        mx-auto
-      "
+              relative
+              w-[350px]
+              h-[550px]
+              bg-white
+              rounded-[22px]
+              overflow-hidden
+              shadow-2xl
+              transition-all
+              duration-300
+              hover:scale-105
+              mx-auto
+            "
           >
             <div className="relative">
               <img
                 src={event.image}
                 alt={event.title}
                 className="
-            w-full
-            h-[300px]
-            object-cover
-          "
+                  w-full
+                  h-[300px]
+                  object-cover
+                "
               />
             </div>
 
             <div className="p-4">
-              <p className="text-[#4A3AFF] text-[12px] font-semibold mb-2">
+              <p className="text-[#4A3AFF] text-[20px] mb-1 font-['Artifika']">
                 {new Date(event.date).toLocaleString("default", {
                   month: "short",
                 })}
@@ -476,17 +462,17 @@ const Events = () => {
 
               <div className="flex gap-4">
                 <div>
-                  <h1 className="text-4xl font-bold text-black leading-none">
+                  <h1 className="text-4xl text-black leading-none font-['IBM_Plex_Serif']">
                     {new Date(event.date).getDate()}
                   </h1>
                 </div>
 
                 <div className="flex-1">
-                  <h2 className="text-[16px] font-bold text-black leading-5">
+                  <h2 className="text-[16px] text-black leading-5 font-['IBM_Plex_Serif']">
                     {event.title}
                   </h2>
 
-                  <div className="mt-3 space-y-1 text-[13px] text-gray-600">
+                  <div className="mt-3 space-y-1 text-[13px] text-gray-600 font-['Artifika']">
                     <p>› {event.date}</p>
                     <p>› {event.location}</p>
                     <p>› {event.title}</p>
@@ -499,113 +485,98 @@ const Events = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="
-            mt-5
-            w-full
-            flex
-            items-center
-            justify-center
-            bg-[#2A2FA8]
-            text-white
-            py-3
-            rounded-full
-            font-semibold
-            transition-all
-            duration-300
-            hover:bg-black
-          "
+                  mt-5
+                  w-full
+                  flex
+                  items-center
+                  justify-center
+                  bg-[#2A2FA8]
+                  text-white
+                  py-3
+                  rounded-full
+                  transition-all
+                  duration-300
+                  hover:bg-black
+                  font-['Artifika']
+                "
               >
                 Register
               </a>
             </div>
           </div>
         ))}
-      </div>{" "}
+      </div>
+
       <section className="w-[90%] mx-auto mt-32 pb-24">
-        <h1 className="text-5xl font-bold mb-16 text-white">Past Events</h1>
+        <h1 className="text-5xl mb-16 text-white font-['IBM_Plex_Serif']">
+          Past Events
+        </h1>
 
         <div className="flex flex-col items-center gap-20 w-full">
-          {filteredPastEvents.slice(0, visiblePastEvents).map((item) => (
-            <div
-              key={item.id}
-              className="
-    relative
-    w-[1100px]
-    h-[500px]
-    rounded-[70px]
-    overflow-hidden
-    p-[5px]
-    mx-auto
-    transition-all
-    duration-500
-    hover:scale-[1.01]
-  "
-              style={{
-                background:
-                  "linear-gradient(142.08deg, rgba(255, 255, 255, 0.7) -5.03%, rgba(188, 188, 188, 0.85) 21.3%, rgba(101, 84, 169, 0.2) 49.04%, rgba(187, 187, 187, 0.5) 70.19%)",
-                boxShadow: "0px 4px 24px -1px #00000033",
-              }}
-            >
+          {filteredPastEvents
+            .slice(0, visiblePastEvents)
+            .map((item) => (
               <div
+                key={item.id}
                 className="
-      w-full
-      h-full
-      rounded-[65px]
-      backdrop-blur-[50px]
-      overflow-hidden
-      flex
-      bg-white/10
-    "
+                  relative
+                  w-[1100px]
+                  h-[500px]
+                  rounded-[70px]
+                  overflow-hidden
+                  p-[5px]
+                  mx-auto
+                  transition-all
+                  duration-500
+                  hover:scale-[1.01]
+                "
                 style={{
                   background:
-                    "linear-gradient(153.32deg, rgba(255, 255, 255, 0.3) -65.62%, rgba(255, 255, 255, 0.1) 83.28%)",
+                    "linear-gradient(142.08deg, rgba(255, 255, 255, 0.7) -5.03%, rgba(188, 188, 188, 0.85) 21.3%, rgba(101, 84, 169, 0.2) 49.04%, rgba(187, 187, 187, 0.5) 70.19%)",
+                  boxShadow: "0px 4px 24px -1px #00000033",
                 }}
               >
-                <div className="w-[45%] h-80%">
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    className="
-          w-full
-          h-full
-          object-cover
-          rounded-l-[65px]
-        "
-                  />
-                </div>
+                <div
+                  className="
+                    w-full
+                    h-full
+                    rounded-[65px]
+                    backdrop-blur-[50px]
+                    overflow-hidden
+                    flex
+                    bg-white/10
+                  "
+                  style={{
+                    background:
+                      "linear-gradient(153.32deg, rgba(255, 255, 255, 0.3) -65.62%, rgba(255, 255, 255, 0.1) 83.28%)",
+                  }}
+                >
+                  <div className="w-[45%] h-full flex items-center justify-center p-8">
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      className="
+                        w-[350px]
+                        h-[350px]
+                        object-cover
+                        rounded-full
+                        shadow-[15px_15px_30px_rgba(0,0,0,0.3)]
+                      "
+                    />
+                  </div>
 
-                <div className="flex-1 p-12 flex flex-col justify-center">
-                  <h2 className="text-5xl font-bold text-white mb-6">
-                    {item.title}
-                  </h2>
+                  <div className="flex-1 p-12 flex flex-col justify-center">
+                    <h2 className="text-5xl text-white mb-6 font-['IBM_Plex_Serif']">
+                      {item.title}
+                    </h2>
 
-                  <p className="text-white/80 text-xl leading-10">
-                    {item.description}
-                  </p>
-
-                  <button
-                    className="
-          mt-10
-          w-fit
-          px-8
-          py-4
-          rounded-full
-          bg-white/15
-          border
-          border-white/20
-          backdrop-blur-xl
-          text-white
-          hover:bg-white
-          hover:text-black
-          transition-all
-          duration-300
-        "
-                  >
-                    read more
-                  </button>
+                    <p className="text-white/80 text-xl leading-10 font-['Artifika']">
+                      {item.description}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
         </div>
 
         {visiblePastEvents < filteredPastEvents.length && (
@@ -613,22 +584,22 @@ const Events = () => {
             <button
               onClick={() => setVisiblePastEvents((prev) => prev + 3)}
               className="
-          px-10
-          py-4
-          rounded-full
-          text-lg
-          font-semibold
-          text-white
-          backdrop-blur-xl
-          border
-          border-white/20
-          bg-white/10
-          hover:bg-white
-          hover:text-black
-          transition-all
-          duration-300
-          shadow-2xl
-        "
+                px-10
+                py-4
+                rounded-full
+                text-lg
+                text-white
+                backdrop-blur-xl
+                border
+                border-white/20
+                bg-white/10
+                hover:bg-white
+                hover:text-black
+                transition-all
+                duration-300
+                shadow-2xl
+                font-['Artifika']
+              "
             >
               Load More
             </button>
@@ -636,7 +607,6 @@ const Events = () => {
         )}
       </section>
     </div>
-
   );
 };
 

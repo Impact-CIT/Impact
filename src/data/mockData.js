@@ -121,7 +121,8 @@ export const eventList = [
     {
         id: 1,
         title : "KalaiYugam",
-        description : "qwer qwert tyuiop yuiop ertyujikolp.....................",
+        description : "Paalam enables students to network with industry professionals, gaining a clear understanding of the skills and knowledge required to excel in their careers.",
+
         image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop"
     },
      {
@@ -148,7 +149,7 @@ export const eventList = [
      {
         id: 5,
         title : "KalaiYugam",
-        description : "qwer qwert tyuiop yuiop ertyujikolp.....................",
+        description : "qwer qwert tyuiop yuiop ertyujikolp.....................urwjenkm,dfkeoo jeejekrniuoqe ejknqjornjene",
         image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop"
         
     },
