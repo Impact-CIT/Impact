@@ -486,8 +486,6 @@ const Events = () => {
         </div>
       </section>
 
-
-      {/* Self-contained styling for the book-flip component */}
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap');
         
