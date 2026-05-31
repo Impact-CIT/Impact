@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
-
+import paalamImg from '../data/paalam logo white.png'
+import xclussiveImg from '../data/xclusive logo.png'
+import reconnectImg from '../data/reconnect logo.png'  
 
 import { supabase } from "../lib/supabase";
 import { eventList as mockEvents, pastEventList } from "../data/mockData";
@@ -27,24 +29,21 @@ const Events = () => {
     {
       id: 1,
       title: "Paalam",
-      image:
-        "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?q=80&w=800&auto=format&fit=crop",
+      image:paalamImg,
       text:
         "Paalam enables students to network with industry professionals, gaining a clear understanding of the skills and knowledge required to excel in their careers.",
     },
     {
       id: 2,
       title: "X-Clusiv",
-      image:
-        "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?q=80&w=800&auto=format&fit=crop",
+      image:xclussiveImg,
       text:
         "This live interview series features expertly crafted questions to address students' queries about various industries, providing insights from esteemed industry experts.",
     },
     {
       id: 3,
       title: "Re-connect",
-      image:
-        "https://images.unsplash.com/photo-1478737270239-2f02b77fc618?q=80&w=800&auto=format&fit=crop",
+      image:reconnectImg,
       text:
         "Reconnect allows students to connect with alumni of Chennai Institute of Technology, learning from their career paths and preparing themselves for diverse industries.",
     },
@@ -200,16 +199,16 @@ const Events = () => {
             w-[425px]
             h-[108px]
             rounded-[20px]
-            bg-white
+            bg-black
             border-2
-            border-[#1D275F]
+            border-white/20
             flex
             items-center
             justify-center
             shadow-xl
           "
         >
-          <h1 className="text-[#1D275F] text-4xl font-bold text-center leading-[50px] font-['IBM_Plex_Serif']">
+          <h1 className="text-white text-4xl font-bold text-center leading-[50px] font-['IBM_Plex_Serif']">
             Upcoming Events
             <br />& Conference
           </h1>
@@ -219,7 +218,7 @@ const Events = () => {
           {["Weekdays", "Popular", "Latest"].map((type) => (
             <button
               key={type}
-              onClick={() => setFilterType(type)}
+              onClick={() => setFilterType((prev) => prev === type ? "All" : type)}
               className={`
                 px-6
                 py-2
@@ -229,10 +228,11 @@ const Events = () => {
                 duration-300
                 hover:scale-105
                 font-['Artifika']
+                border
                 ${
                   filterType === type
-                    ? "bg-[#B9D9FF] text-black"
-                    : "bg-white text-black"
+                    ? "bg-white text-black border-white"
+                    : "bg-black text-white border-white/20"
                 }
               `}
             >
@@ -248,7 +248,7 @@ const Events = () => {
             w-full
             max-w-[700px]
             h-[60px]
-            bg-white
+            bg-black
             rounded-full
             flex
             items-center
@@ -258,7 +258,7 @@ const Events = () => {
             border-white/20
           "
         >
-          <Search className="text-gray-500 mr-4" size={24} />
+          <Search className="text-white mr-4" size={24} />
 
           <input
             type="text"
@@ -269,8 +269,8 @@ const Events = () => {
               w-full
               bg-transparent
               outline-none
-              text-black
-              placeholder:text-gray-500
+              text-white
+              placeholder:text-white
               text-lg
               font-['Artifika']
             "
@@ -322,6 +322,8 @@ const Events = () => {
                   rounded-[20px]
                   object-cover
                   mx-auto
+                  border
+                  border-white/20
                 "
               />
             </div>
@@ -366,8 +368,8 @@ const Events = () => {
           className="
             relative
             w-[1100px]
-            h-[500px]
-            rounded-[70px]
+            h-[350px]
+            rounded-[20px]
             overflow-hidden
             mx-auto
             transition-all
@@ -379,7 +381,7 @@ const Events = () => {
           }}
         >
           <div 
-            className="w-full h-full rounded-[65px] overflow-hidden"
+            className="w-full h-full rounded-[20px] overflow-hidden"
             style={{
               background: "linear-gradient(71.86deg, rgba(0, 0, 0, 0.8) 13.23%, rgba(84, 32, 180, 0) 98.65%)"
             }}
@@ -412,56 +414,27 @@ const Events = () => {
                   }}
                 >
                   <div className="w-1/2 h-full flex items-center justify-center">
-                    <div
+                    <img
+                      src={card.image}
+                      alt={card.title}
                       className="
-                        relative
-                        w-[400px]
-                        h-[400px]
-                        rounded-[42px]
-                        overflow-hidden
-                        border border-white/15
-                        bg-white/5
-                        backdrop-blur-xl
-                        shadow-[0_18px_40px_rgba(0,0,0,0.25)]
+                        w-[350px]
+                        h-auto
+                        max-h-[250px]
+                        object-contain
+                        transition-transform
+                        duration-500
+                        hover:scale-105
                       "
-                    >
-                      <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent z-10" />
-
-                      <img
-                        src={card.image}
-                        alt={card.title}
-                        className="
-                          w-full
-                          h-full
-                          object-cover
-                          transition-transform
-                          duration-500
-                          hover:scale-105
-                        "
-                      />
-                    </div>
+                    />
                   </div>
 
-                  <div className="w-1/2 h-full flex flex-col justify-center -mt-10">
-                    <h2
-                      className="
-                        text-white
-                        text-[60px]
-                        leading-[42px]
-                        font-black
-                        tracking-[-0.03em]
-                        font-['IBM_Plex_Serif']
-                    "
-                    >
-                      {card.title}
-                    </h2>
-
+                  <div className="w-1/2 h-full flex flex-col justify-center">
                     <p
                       className="
-                        mt-10
-                        text-white/90
-                        text-[24px]
-                        leading-[44px]
+                        text-white
+                        text-[22px]
+                        leading-[40px]
                         font-normal
                         font-['Artifika']
                         max-w-[700px]
