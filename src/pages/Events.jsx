@@ -40,6 +40,7 @@ const Events = () => {
   const [filterType, setFilterType] = useState("All");
   const [currentPage, setCurrentPage] = useState(0);
   const [bookState, setBookState] = useState("read");
+  const bookRef = useRef(null);
 
   const rollingCards = [
     {
@@ -587,6 +588,7 @@ const Events = () => {
               </div>
 
               <HTMLFlipBook
+                ref={bookRef}
                 width={500}
                 height={460}
                 size="stretch"
@@ -622,7 +624,10 @@ const Events = () => {
                   
                 
                   <div className="absolute top-0 right-12 w-6 h-16 bg-red-700/80 shadow-md z-30" style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)' }}></div>
-                  <div className="absolute bottom-0 right-0 flex items-center justify-center bg-gradient-to-br from-[#B9D9FF] to-white text-[#0f1535] px-6 py-4 rounded-tl-[30px] cursor-pointer hover:brightness-110 transition-all shadow-[-5px_-5px_15px_rgba(0,0,0,0.3)] group">
+                  <div 
+                    className="absolute bottom-0 right-0 flex items-center justify-center bg-gradient-to-br from-[#B9D9FF] to-white text-[#0f1535] px-6 py-4 rounded-tl-[30px] cursor-pointer hover:brightness-110 transition-all shadow-[-5px_-5px_15px_rgba(0,0,0,0.3)] group"
+                    onClick={() => bookRef.current?.pageFlip()?.flipNext()}
+                  >
                     <span className="text-xs font-bold mr-2 uppercase tracking-widest group-hover:pr-1">Open Book</span>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="group-hover:translate-x-1 transition-transform">
                       <path d="m9 18 6-6-6-6"/>
@@ -679,6 +684,28 @@ const Events = () => {
                 </div>
               </Page>
             </HTMLFlipBook>
+            <div className="absolute top-1/2 -translate-y-1/2 w-full flex justify-between px-2 sm:px-6 pointer-events-none z-50">
+              <button
+                onClick={() => bookRef.current?.pageFlip()?.flipPrev()}
+                disabled={currentPage === 0}
+                className={`pointer-events-auto w-12 h-12 flex items-center justify-center rounded-full bg-[#0f1535] border border-white/20 text-[#B9D9FF] shadow-[0_0_20px_rgba(0,0,0,0.6)] transition-all duration-300 hover:scale-110 hover:bg-[#1a2352] ${
+                  currentPage === 0 ? "opacity-0 invisible" : "opacity-100 visible"
+                }`}
+                aria-label="Previous Page"
+              >
+                <ChevronLeft size={28} />
+              </button>
+              <button
+                onClick={() => bookRef.current?.pageFlip()?.flipNext()}
+                disabled={currentPage >= filteredPastEvents.length * 2 + 1}
+                className={`pointer-events-auto w-12 h-12 flex items-center justify-center rounded-full bg-[#0f1535] border border-white/20 text-[#B9D9FF] shadow-[0_0_20px_rgba(0,0,0,0.6)] transition-all duration-300 hover:scale-110 hover:bg-[#1a2352] ${
+                  currentPage >= filteredPastEvents.length * 2 + 1 ? "opacity-0 invisible" : "opacity-100 visible"
+                }`}
+                aria-label="Next Page"
+              >
+                <ChevronRight size={28} />
+              </button>
+            </div>
             </>
           )}
         </div>
