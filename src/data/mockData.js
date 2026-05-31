@@ -131,28 +131,28 @@ export const eventList = [
     },
      {
         id: 2,
-        title : "KalaiYugam",
-        description : "qwer qwert tyuiop yuiop ertyujikolp.....................",
+        title : "Bme",
+        description : "qwertyuiop[sdfghjkl; edfrghnjmk",
         image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop"
 
     },
      {
         id: 3,
-        title : "KalaiYugam",
+        title : "ML",
         description : "qwer qwert tyuiop yuiop ertyujikolp.....................",
         image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop"
 
     },
      {
         id: 4,
-        title : "KalaiYugam",
+        title : "pa 3",
         description : "qwer qwert tyuiop yuiop ertyujikolp.....................",
         image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop"
 
     },
      {
         id: 5,
-        title : "KalaiYugam",
+        title : "Pa22",
         description : "qwer qwert tyuiop yuiop ertyujikolp.....................urwjenkm,dfkeoo jeejekrniuoqe ejknqjornjene",
         image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop"
         

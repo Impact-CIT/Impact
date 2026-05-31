@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from "react";
 import paalamImg from '../data/paalam logo white.png'
 import xclussiveImg from '../data/xclusive logo.png'
 import reconnectImg from '../data/reconnect logo.png'
+import img1 from '../data/Img1.jpeg'
+import img2 from '../data/Img2.jpeg'
 
 import { supabase } from "../lib/supabase";
 import { eventList as mockEvents, pastEventList } from "../data/mockData";
@@ -36,6 +38,8 @@ const Events = () => {
   const [search, setSearch] = useState("");
   const [selectedMonth, setSelectedMonth] = useState("All");
   const [filterType, setFilterType] = useState("All");
+  const [currentPage, setCurrentPage] = useState(0);
+  const [bookState, setBookState] = useState("read");
 
   const rollingCards = [
     {
@@ -507,6 +511,22 @@ const Events = () => {
         .book-page-right {
           box-shadow: inset 10px 0 20px rgba(0, 0, 0, 0.4);
         }
+        .book-cover {
+          background: linear-gradient(to right, #080a1c 0%, #0f1535 12%, #0f1535 95%, #171d45 100%);
+          box-shadow: 
+            inset 10px 0 20px rgba(0, 0, 0, 0.6), 
+            inset -3px 0 5px rgba(0, 0, 0, 0.3);
+          border-right: 3px solid rgba(255, 255, 255, 0.1);
+        }
+        .book-spine-line {
+          position: absolute;
+          left: 15px;
+          top: 0;
+          bottom: 0;
+          width: 1px;
+          background: rgba(255, 255, 255, 0.1);
+          box-shadow: 1px 0 2px rgba(0,0,0,0.5);
+        }
         .custom-scrollbar::-webkit-scrollbar {
           width: 4px;
         }
@@ -527,36 +547,86 @@ const Events = () => {
           </h1>
           <div className="w-24 h-1 bg-gradient-to-r from-transparent via-[#B9D9FF] to-transparent rounded-full opacity-70 mt-3"></div>
         </div>
-        <div className="w-full max-w-[1000px] flex justify-center items-center py-6">
+        <div className="w-full max-w-[1050px] flex justify-center items-center py-6 relative">
           {filteredPastEvents.length === 0 ? (
             <div className="p-12 text-center text-white/50 border border-white/10 rounded-2xl bg-black/20 backdrop-blur-md">
               <p className="text-xl font-['Artifika']">No past events match your search.</p>
             </div>
           ) : (
-            <HTMLFlipBook
-              width={500}
-              height={460}
-              size="stretch"
-              minWidth={280}
-              maxWidth={550}
-              minHeight={300}
-              maxHeight={500}
-              maxShadowOpacity={0.3}
-              showCover={true}
-              mobileScrollSupport={true}
-              className="flip-book"
-            >
-              <Page className="book-page book-page-right" index={0}>
-                <div className="flex flex-col h-full w-full items-center justify-center p-8 md:p-12 text-center select-none">
-                  <h1 className="text-4xl md:text-5xl font-['Cinzel'] font-bold text-white tracking-widest leading-tight mb-4 md:mb-6">
-                    PAST<br/>
-                    <span className="text-[#B9D9FF] tracking-[0.15em] bg-clip-text text-transparent bg-gradient-to-r from-[#B9D9FF] via-white to-[#B9D9FF]">EVENTS</span>
-                  </h1>
-                  <div className="w-24 h-[2px] bg-gradient-to-r from-transparent via-[#B9D9FF]/60 to-transparent mb-6 md:mb-8"></div>
-                  <div className="mt-2 md:mt-4">
-                    <span className="font-['Cinzel'] text-3xl md:text-5xl font-extrabold tracking-[0.3em] text-[#B9D9FF]">
-                      iMPACT
-                    </span>
+            <>
+              <div 
+                className={`
+                  absolute
+                  flex
+                  right-1/2
+                  mr-4
+                  top-1/2
+                  -translate-y-1/2
+                  w-[480px]
+                  h-[440px]
+                  bg-[#0d122b]
+                  border border-white/10
+                  rounded-xl
+                  shadow-[0_25px_60px_rgba(0,0,0,0.55)]
+                  flex-col
+                  items-center
+                  justify-center
+                  transition-all
+                  duration-700
+                  ease-in-out
+                  ${(currentPage === 0 && bookState !== "flipping" && bookState !== "user_fold")
+                    ? "opacity-100 translate-x-0 pointer-events-auto" 
+                    : "opacity-0 -translate-x-12 pointer-events-none"
+                  }
+                `}
+                style={{ zIndex: 20 }}
+              >
+                <div className="w-full h-full rounded-xl overflow-hidden shadow-inner">
+                  <img src={img2} alt="Cover Preview" className="w-full h-full object-cover" />
+                </div>
+              </div>
+
+              <HTMLFlipBook
+                width={500}
+                height={460}
+                size="stretch"
+                minWidth={280}
+                maxWidth={550}
+                minHeight={300}
+                maxHeight={500}
+                maxShadowOpacity={0.3}
+                showCover={true}
+                mobileScrollSupport={true}
+                className="flip-book relative z-10"
+                onFlip={(e) => setCurrentPage(e.data)}
+                onChangeState={(e) => setBookState(e.data)}
+              >
+              <Page className="book-page book-cover" index={0}>
+                <div className="book-spine-line z-10" />
+                <div className="absolute inset-0 opacity-[0.03] pointer-events-none z-0" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'20\' height=\'20\' viewBox=\'0 0 20 20\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'1\' fill-rule=\'evenodd\'%3E%3Ccircle cx=\'3\' cy=\'3\' r=\'3\'/%3E%3Ccircle cx=\'13\' cy=\'13\' r=\'3\'/%3E%3C/g%3E%3C/svg%3E")' }} />
+
+                <div className="flex flex-col h-full w-full items-center justify-center p-8 md:p-12 text-center select-none relative z-20">
+                  
+                  <div className="border border-[#B9D9FF]/20 p-8 rounded-sm w-full h-full flex flex-col items-center justify-center relative bg-gradient-to-b from-transparent via-[#0d122b]/30 to-transparent">
+                    <h1 className="text-4xl md:text-5xl font-['Cinzel'] font-bold text-white tracking-widest leading-tight mb-4 md:mb-6 drop-shadow-lg">
+                      PAST<br/>
+                      <span className="text-[#B9D9FF] tracking-[0.15em] bg-clip-text text-transparent bg-gradient-to-r from-[#B9D9FF] via-white to-[#B9D9FF]">EVENTS</span>
+                    </h1>
+                    <div className="w-24 h-[2px] bg-gradient-to-r from-transparent via-[#B9D9FF]/60 to-transparent mb-6 md:mb-8"></div>
+                    <div className="mt-2 md:mt-4">
+                      <span className="font-['Cinzel'] text-3xl md:text-5xl font-extrabold tracking-[0.3em] text-[#B9D9FF] drop-shadow-xl">
+                        iMPACT
+                      </span>
+                    </div>
+                  </div>
+                  
+                
+                  <div className="absolute top-0 right-12 w-6 h-16 bg-red-700/80 shadow-md z-30" style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)' }}></div>
+                  <div className="absolute bottom-0 right-0 flex items-center justify-center bg-gradient-to-br from-[#B9D9FF] to-white text-[#0f1535] px-6 py-4 rounded-tl-[30px] cursor-pointer hover:brightness-110 transition-all shadow-[-5px_-5px_15px_rgba(0,0,0,0.3)] group">
+                    <span className="text-xs font-bold mr-2 uppercase tracking-widest group-hover:pr-1">Open Book</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="group-hover:translate-x-1 transition-transform">
+                      <path d="m9 18 6-6-6-6"/>
+                    </svg>
                   </div>
                 </div>
               </Page>
@@ -609,6 +679,7 @@ const Events = () => {
                 </div>
               </Page>
             </HTMLFlipBook>
+            </>
           )}
         </div>
       </section>
