@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import paalamImg from '../data/paalam logo white.png'
 import xclussiveImg from '../data/xclusive logo.png'
 import reconnectImg from '../data/reconnect logo.png'
 
 import { supabase } from "../lib/supabase";
 import { eventList as mockEvents, pastEventList } from "../data/mockData";
+import HTMLFlipBook from "react-pageflip";
 
 import {
   Search,
@@ -12,9 +13,20 @@ import {
   Bookmark,
   ChevronDown,
   MapPin,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 import Footer from "../components/Footer";
+
+const Page = React.forwardRef(({ children, className, ...props }, ref) => {
+  return (
+    <div className={`page ${className}`} ref={ref} {...props}>
+      {children}
+    </div>
+  );
+});
+Page.displayName = "Page";
 
 const Events = () => {
   const [events, setEvents] = useState([]);
@@ -470,106 +482,135 @@ const Events = () => {
       </section>
 
 
-      <section className="w-[90%] mx-auto mt-12 pb-24">
-        <div className="w-full flex justify-center mt-8 mb-10">
-          <h1 className="font-['IBM_Plex_Serif'] text-5xl">
+      {/* Self-contained styling for the book-flip component */}
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap');
+        
+        .flip-book {
+          box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+          border-radius: 8px;
+          background: #0d122b;
+          overflow: hidden;
+        }
+        .book-page {
+          background: #0f1535;
+          color: white;
+          width: 100%;
+          height: 100%;
+          position: relative;
+          overflow: hidden;
+          border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .book-page-left {
+          box-shadow: inset -10px 0 20px rgba(0, 0, 0, 0.4);
+        }
+        .book-page-right {
+          box-shadow: inset 10px 0 20px rgba(0, 0, 0, 0.4);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: rgba(255, 255, 255, 0.02);
+          border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: rgba(185, 217, 255, 0.2);
+          border-radius: 10px;
+        }
+      `}</style>
+
+      <section className="w-[90%] mx-auto mt-12 pb-24 flex flex-col items-center">
+        <div className="w-full flex flex-col items-center mt-8 mb-12">
+          <h1 className="font-['IBM_Plex_Serif'] text-5xl font-bold tracking-wide">
             Past Events
           </h1>
+          <div className="w-24 h-1 bg-gradient-to-r from-transparent via-[#B9D9FF] to-transparent rounded-full opacity-70 mt-3"></div>
         </div>
-
-        <div className="flex flex-col items-center gap-20 w-full">
-          {filteredPastEvents
-            .slice(0, visiblePastEvents)
-            .map((item) => (
-              <div
-                key={item.id}
-                className="
-                  relative
-                  w-[1100px]
-                  h-[500px]
-                  rounded-[70px]
-                  overflow-hidden
-                  p-[5px]
-                  mx-auto
-                  transition-all
-                  duration-500
-                  hover:scale-[1.01]
-                "
-                style={{
-                  background: "linear-gradient(180deg, #222557 0%, #5058D1 100%)",
-                  boxShadow: "0px 4px 24px -1px #00000033",
-                }}
-              >
-                <div
-                  className="
-                    w-full
-                    h-full
-                    rounded-[65px]
-                    backdrop-blur-[50px]
-                    overflow-hidden
-                    flex
-                    bg-white/10
-                  "
-                  style={{
-                    background: "linear-gradient(135deg, #0B1026 0%, #111C44 35%, #1A2E6C 70%, #243B8A 100%)",
-                  }}
-                >
-                  <div className="w-[45%] h-full flex items-center justify-center p-8">
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      className="
-                        w-[350px]
-                        h-[350px]
-                        object-cover
-                        rounded-full
-                        shadow-[15px_15px_30px_rgba(0,0,0,0.3)]
-                      "
-                    />
-                  </div>
-
-                  <div className="flex-1 p-12 flex flex-col justify-center">
-                    <h2 className="text-5xl text-white mb-6 font-['IBM_Plex_Serif']">
-                      {item.title}
-                    </h2>
-
-                    <p className="text-white/80 text-xl leading-10 font-['Artifika']">
-                      {item.description}
-                    </p>
-
-
+        <div className="w-full max-w-[1000px] flex justify-center items-center py-6">
+          {filteredPastEvents.length === 0 ? (
+            <div className="p-12 text-center text-white/50 border border-white/10 rounded-2xl bg-black/20 backdrop-blur-md">
+              <p className="text-xl font-['Artifika']">No past events match your search.</p>
+            </div>
+          ) : (
+            <HTMLFlipBook
+              width={500}
+              height={460}
+              size="stretch"
+              minWidth={280}
+              maxWidth={550}
+              minHeight={300}
+              maxHeight={500}
+              maxShadowOpacity={0.3}
+              showCover={true}
+              mobileScrollSupport={true}
+              className="flip-book"
+            >
+              <Page className="book-page book-page-right" index={0}>
+                <div className="flex flex-col h-full w-full items-center justify-center p-8 md:p-12 text-center select-none">
+                  <h1 className="text-4xl md:text-5xl font-['Cinzel'] font-bold text-white tracking-widest leading-tight mb-4 md:mb-6">
+                    PAST<br/>
+                    <span className="text-[#B9D9FF] tracking-[0.15em] bg-clip-text text-transparent bg-gradient-to-r from-[#B9D9FF] via-white to-[#B9D9FF]">EVENTS</span>
+                  </h1>
+                  <div className="w-24 h-[2px] bg-gradient-to-r from-transparent via-[#B9D9FF]/60 to-transparent mb-6 md:mb-8"></div>
+                  <div className="mt-2 md:mt-4">
+                    <span className="font-['Cinzel'] text-3xl md:text-5xl font-extrabold tracking-[0.3em] text-[#B9D9FF]">
+                      iMPACT
+                    </span>
                   </div>
                 </div>
-              </div>
-            ))}
-        </div>
+              </Page>
+                {filteredPastEvents.map((item, index) => [
+                <Page className="book-page book-page-left" key={`img-${item.id}`} index={2 * index + 1}>
+                  <div className="w-full h-full flex flex-col items-center justify-center p-6 md:p-8">
+                    <div className="relative w-full h-full max-h-[350px] rounded-[12px] overflow-hidden shadow-lg border border-white/10">
+                      <img
+                        src={item.image}
+                        alt={item.title}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  </div>
+                </Page>,
+              <Page className="book-page book-page-right" key={`content-${item.id}`} index={2 * index + 2}>
+                  <div className="w-full h-full flex flex-col justify-between p-6 md:p-10 text-left">
+                    <div className="flex flex-col">
+                      <h1 className="text-xl md:text-2xl font-['Playfair_Display'] font-bold text-white tracking-wide mb-2 leading-tight">
+                        {item.title}
+                      </h1>
+                      <div className="w-16 h-[2px] bg-[#B9D9FF]/30 mb-4 rounded-full"></div>
+                      
+                      <p className="text-white/80 text-xs md:text-[14px] leading-relaxed font-['Artifika'] tracking-wide max-h-[160px] md:max-h-[220px] overflow-y-auto pr-2 custom-scrollbar">
+                        {item.description}
+                      </p>
+                    </div>
+                    
+                    <div className="mt-4 border-t border-white/15 pt-4 space-y-1 text-white/50 text-[10px] md:text-xs font-['Artifika']">
+                      {item.date && (
+                        <div className="flex items-center gap-2">
+                          <span>✦</span>
+                          <span>Date: {item.date}</span>
+                        </div>
+                      )}
+                      <div className="flex items-center gap-2">
+                        <span>✦</span>
+                        <span>IMPACT Events</span>
+                      </div>
+                    </div>
+                  </div>
+                </Page>
+              ])}
 
-        {visiblePastEvents < filteredPastEvents.length && (
-          <div className="flex justify-center mt-16">
-            <button
-              onClick={() => setVisiblePastEvents((prev) => prev + 3)}
-              className="
-                px-10
-                py-4
-                rounded-full
-                text-lg
-                text-white
-                backdrop-blur-xl
-                border
-                border-white/20
-                bg-white/10
-                hover:bg-white
-                hover:text-black
-                transition-all
-                duration-300
-                shadow-2xl
-                font-['Artifika']
-              "
-            >
-              Load More
-            </button>
-          </div>
-        )}
+              <Page className="book-page book-page-left" index={filteredPastEvents.length * 2 + 1}>
+                <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center">
+                 <h1 className="text-lg md:text-xl font-['Cinzel'] text-white tracking-[0.15em] mb-3">
+                    THANK YOU
+                  </h1>
+                </div>
+              </Page>
+            </HTMLFlipBook>
+          )}
+        </div>
       </section>
     </div>
   );
