@@ -1,3 +1,7 @@
+import Img1 from './Img1.jpeg';
+import Img2 from './Img2.jpeg';
+
+
 export const podcastList = [
     {
         id: 1,
@@ -52,7 +56,7 @@ export const eventList = [
         title: "Global Summit 2024",
         date: "Dec 15, 2024",
         location: "Online / Metaverse",
-        image: "https://images.unsplash.com/photo-1540575861501-7ad0582371f3?q=80&w=800&auto=format&fit=crop",
+        image: Img1,
         link: "https://www.google.com"
 
     },
@@ -61,7 +65,7 @@ export const eventList = [
         title: "Community Workshop",
         date: "Jan 10, 2025",
         location: "New York, NY",
-        image: "https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&w=800&auto=format&fit=crop",
+        image: Img2,
         link: "https://www.google.com"
 
     },
@@ -70,7 +74,7 @@ export const eventList = [
         title: "Impact Awards Night",
         date: "Feb 22, 2025",
         location: "London, UK",
-        image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop",
+        image: Img1 ,
         link: "https://www.google.com"
 
     },
@@ -79,7 +83,7 @@ export const eventList = [
         title: "Impact Awards Night",
         date: "Feb 22, 2025",
         location: "London, UK",
-        image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=800&auto=format&fit=crop",
+        image: Img2 ,
         link: "https://www.google.com"
 
     },

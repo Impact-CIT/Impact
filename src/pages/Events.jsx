@@ -193,6 +193,168 @@ const Events = () => {
       className="min-h-screen w-full text-white overflow-x-hidden"
       style={{ background: "linear-gradient(180deg, #1A0A3E 0%, #282D9B 50%, #1A0A3E 100%)" }}
     >
+      
+      <section className="w-[90%] mx-auto mt-32 flex flex-col lg:flex-row items-center justify-between gap-8">
+        <div
+          className="
+            w-[425px]
+            h-[108px]
+            rounded-[20px]
+            bg-white
+            border-2
+            border-[#1D275F]
+            flex
+            items-center
+            justify-center
+            shadow-xl
+          "
+        >
+          <h1 className="text-[#1D275F] text-4xl font-bold text-center leading-[50px] font-['IBM_Plex_Serif']">
+            Upcoming Events
+            <br />& Conference
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-4">
+          {["Weekdays", "Popular", "Latest"].map((type) => (
+            <button
+              key={type}
+              onClick={() => setFilterType(type)}
+              className={`
+                px-6
+                py-2
+                rounded-full
+                text-sm
+                transition-all
+                duration-300
+                hover:scale-105
+                font-['Artifika']
+                ${
+                  filterType === type
+                    ? "bg-[#B9D9FF] text-black"
+                    : "bg-white text-black"
+                }
+              `}
+            >
+              {type}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <div className="w-[90%] mx-auto mt-10 flex justify-center">
+        <div
+          className="
+            w-full
+            max-w-[700px]
+            h-[60px]
+            bg-white
+            rounded-full
+            flex
+            items-center
+            px-6
+            shadow-2xl
+            border
+            border-white/20
+          "
+        >
+          <Search className="text-gray-500 mr-4" size={24} />
+
+          <input
+            type="text"
+            placeholder="Search events..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="
+              w-full
+              bg-transparent
+              outline-none
+              text-black
+              placeholder:text-gray-500
+              text-lg
+              font-['Artifika']
+            "
+          />
+        </div>
+      </div>
+
+      <div
+        className="
+          w-[90%]
+          mx-auto
+          mt-14
+          grid
+          grid-cols-1
+          sm:grid-cols-2
+          lg:grid-cols-3
+          gap-12
+          pb-20
+        "
+      >
+        {filteredUpcomingEvents.map((event) => (
+          <a
+            key={event.id}
+            href={event.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="
+              block
+              relative
+              w-[350px]
+              h-auto
+              bg-black
+              rounded-[22px]
+              overflow-hidden
+              shadow-2xl
+              transition-all
+              duration-300
+              hover:scale-105
+              mx-auto
+            "
+          >
+            <div className="relative pt-[11px] px-[11px]">
+              <img
+                src={event.image}
+                alt={event.title}
+                className="
+                  w-[328px]
+                  h-[410px]
+                  rounded-[20px]
+                  object-cover
+                  mx-auto
+                "
+              />
+            </div>
+
+            <div className="p-5">
+              <div className="flex gap-4 items-start">
+                <div className="flex flex-col items-center justify-center min-w-[50px]">
+                  <p className="text-[#B9D9FF] text-[16px] mb-1 font-['Artifika'] uppercase leading-none">
+                    {new Date(event.date).toLocaleString("default", {
+                      month: "short",
+                    })}
+                  </p>
+                  <h1 className="text-4xl text-white leading-none font-['IBM_Plex_Serif']">
+                    {new Date(event.date).getDate()}
+                  </h1>
+                </div>
+
+                <div className="flex-1">
+                  <h2 className="text-[16px] text-white leading-5 font-['IBM_Plex_Serif'] mt-[-2px]">
+                    {event.title}
+                  </h2>
+
+                  <div className="mt-3 space-y-1 text-[13px] text-gray-400 font-['Artifika']">
+                    <p>› {event.date}</p>
+                    <p>› {event.location}</p>
+                    <p>› {event.title}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </a>
+        ))}
+      </div>
       <div className="w-full flex justify-center mt-24 mb-10">
         <h1 className="font-['IBM_Plex_Serif']  text-5xl">
           Impact Initiatives
@@ -333,185 +495,6 @@ const Events = () => {
         </div>
       </section>
 
-      <section className="w-[90%] mx-auto mt-32 flex flex-col lg:flex-row items-center justify-between gap-8">
-        <div
-          className="
-            w-[425px]
-            h-[108px]
-            rounded-[20px]
-            bg-white
-            border-2
-            border-[#1D275F]
-            flex
-            items-center
-            justify-center
-            shadow-xl
-          "
-        >
-          <h1 className="text-[#1D275F] text-4xl font-bold text-center leading-[50px] font-['IBM_Plex_Serif']">
-            Upcoming Events
-            <br />& Conference
-          </h1>
-        </div>
-
-        <div className="flex items-center gap-4">
-          {["Weekdays", "Popular", "Latest"].map((type) => (
-            <button
-              key={type}
-              onClick={() => setFilterType(type)}
-              className={`
-                px-6
-                py-2
-                rounded-full
-                text-sm
-                transition-all
-                duration-300
-                hover:scale-105
-                font-['Artifika']
-                ${
-                  filterType === type
-                    ? "bg-[#B9D9FF] text-black"
-                    : "bg-white text-black"
-                }
-              `}
-            >
-              {type}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <div className="w-[90%] mx-auto mt-10 flex justify-center">
-        <div
-          className="
-            w-full
-            max-w-[700px]
-            h-[60px]
-            bg-white
-            rounded-full
-            flex
-            items-center
-            px-6
-            shadow-2xl
-            border
-            border-white/20
-          "
-        >
-          <Search className="text-gray-500 mr-4" size={24} />
-
-          <input
-            type="text"
-            placeholder="Search events..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="
-              w-full
-              bg-transparent
-              outline-none
-              text-black
-              placeholder:text-gray-500
-              text-lg
-              font-['Artifika']
-            "
-          />
-        </div>
-      </div>
-
-      <div
-        className="
-          w-[90%]
-          mx-auto
-          mt-14
-          grid
-          grid-cols-1
-          sm:grid-cols-2
-          lg:grid-cols-3
-          gap-12
-          pb-20
-        "
-      >
-        {filteredUpcomingEvents.map((event) => (
-          <div
-            key={event.id}
-            className="
-              relative
-              w-[350px]
-              h-[550px]
-              bg-white
-              rounded-[22px]
-              overflow-hidden
-              shadow-2xl
-              transition-all
-              duration-300
-              hover:scale-105
-              mx-auto
-            "
-          >
-            <div className="relative">
-              <img
-                src={event.image}
-                alt={event.title}
-                className="
-                  w-full
-                  h-[300px]
-                  object-cover
-                "
-              />
-            </div>
-
-            <div className="p-4">
-              <p className="text-[#4A3AFF] text-[20px] mb-1 font-['Artifika']">
-                {new Date(event.date).toLocaleString("default", {
-                  month: "short",
-                })}
-              </p>
-
-              <div className="flex gap-4">
-                <div>
-                  <h1 className="text-4xl text-black leading-none font-['IBM_Plex_Serif']">
-                    {new Date(event.date).getDate()}
-                  </h1>
-                </div>
-
-                <div className="flex-1">
-                  <h2 className="text-[16px] text-black leading-5 font-['IBM_Plex_Serif']">
-                    {event.title}
-                  </h2>
-
-                  <div className="mt-3 space-y-1 text-[13px] text-gray-600 font-['Artifika']">
-                    <p>› {event.date}</p>
-                    <p>› {event.location}</p>
-                    <p>› {event.title}</p>
-                  </div>
-                </div>
-              </div>
-
-              <a
-                href={event.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="
-                  mt-5
-                  w-full
-                  flex
-                  items-center
-                  justify-center
-                  bg-[#2A2FA8]
-                  text-white
-                  py-3
-                  rounded-full
-                  transition-all
-                  duration-300
-                  hover:bg-black
-                  font-['Artifika']
-                "
-              >
-                Register
-              </a>
-            </div>
-          </div>
-        ))}
-      </div>
 
       <section className="w-[90%] mx-auto mt-12 pb-24">
         <div className="w-full flex justify-center mt-8 mb-10">
@@ -554,9 +537,8 @@ const Events = () => {
                     bg-white/10
                   "
                   style={{
-                    background:
-                      "linear-gradient(153.32deg, rgba(255, 255, 255, 0.3) -65.62%, rgba(255, 255, 255, 0.1) 83.28%)",
-                  }}
+                    background: "linear-gradient(135deg, #0B1026 0%, #111C44 35%, #1A2E6C 70%, #243B8A 100%)",
+                  }}  
                 >
                   <div className="w-[45%] h-full flex items-center justify-center p-8">
                     <img
