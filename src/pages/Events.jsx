@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import paalamImg from '../data/paalam logo white.png'
 import xclussiveImg from '../data/xclusive logo.png'
-import reconnectImg from '../data/reconnect logo.png'  
+import reconnectImg from '../data/reconnect logo.png'
 
 import { supabase } from "../lib/supabase";
 import { eventList as mockEvents, pastEventList } from "../data/mockData";
@@ -29,21 +29,21 @@ const Events = () => {
     {
       id: 1,
       title: "Paalam",
-      image:paalamImg,
+      image: paalamImg,
       text:
         "Paalam enables students to network with industry professionals, gaining a clear understanding of the skills and knowledge required to excel in their careers.",
     },
     {
       id: 2,
       title: "X-Clusiv",
-      image:xclussiveImg,
+      image: xclussiveImg,
       text:
         "This live interview series features expertly crafted questions to address students' queries about various industries, providing insights from esteemed industry experts.",
     },
     {
       id: 3,
       title: "Re-connect",
-      image:reconnectImg,
+      image: reconnectImg,
       text:
         "Reconnect allows students to connect with alumni of Chennai Institute of Technology, learning from their career paths and preparing themselves for diverse industries.",
     },
@@ -188,11 +188,11 @@ const Events = () => {
   }
 
   return (
-    <div 
+    <div
       className="min-h-screen w-full text-white overflow-x-hidden"
       style={{ background: "linear-gradient(180deg, #1A0A3E 0%, #282D9B 50%, #1A0A3E 100%)" }}
     >
-      
+
       <section className="w-[90%] mx-auto mt-32 flex flex-col lg:flex-row items-center justify-between gap-8">
         <div
           className="
@@ -229,10 +229,9 @@ const Events = () => {
                 hover:scale-105
                 font-['Artifika']
                 border
-                ${
-                  filterType === type
-                    ? "bg-white text-black border-white"
-                    : "bg-black text-white border-white/20"
+                ${filterType === type
+                  ? "bg-white text-black border-white"
+                  : "bg-black text-white border-white/20"
                 }
               `}
             >
@@ -357,13 +356,17 @@ const Events = () => {
           </a>
         ))}
       </div>
-      <div className="w-full flex justify-center mt-24 mb-10">
-        <h1 className="font-['IBM_Plex_Serif']  text-5xl">
+      <div className="w-full flex flex-col items-center justify-center mt-04 mb-10 relative">
+        <h1
+          className="font-['IBM_Plex_Serif'] text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#B9D9FF] via-white to-[#B9D9FF] tracking-wide relative z-10 pb-2"
+          style={{ filter: "drop-shadow(2px 2px 3px rgba(0, 0, 0, 0.9))" }}
+        >
           Impact Initiatives
         </h1>
+        <div className="w-48 h-1 bg-gradient-to-r from-transparent via-[#B9D9FF] to-transparent rounded-full opacity-70 mt-2"></div>
       </div>
 
-      <section className="w-full flex justify-center mt-24 px-6">
+      <section className="w-full flex justify-center mt-24 px-6 mb-24">
         <div
           className="
             relative
@@ -375,24 +378,23 @@ const Events = () => {
             transition-all
             duration-500
             hover:scale-[1.01]
+            border
+            border-white/15
+            hover:border-[#B9D9FF]/40
           "
-          style={{
-            boxShadow: "0px 4px 4px 4px #19569c93",
-          }}
         >
-          <div 
+          <div
             className="w-full h-full rounded-[20px] overflow-hidden"
             style={{
-              background: "linear-gradient(71.86deg, rgba(0, 0, 0, 0.8) 13.23%, rgba(84, 32, 180, 0) 98.65%)"
+              background: "linear-gradient(71.86deg, rgba(0, 0, 0, 0.8) 13.23%, rgba(90, 7, 244, 0) 98.65%)"
             }}
           >
             <div
               className="flex h-full transition-transform duration-1000 ease-in-out"
               style={{
                 width: `${rollingCards.length * 100}%`,
-                transform: `translateX(-${
-                  activeCard * (100 / rollingCards.length)
-                }%)`,
+                transform: `translateX(-${activeCard * (100 / rollingCards.length)
+                  }%)`,
               }}
             >
               {rollingCards.map((card) => (
@@ -455,10 +457,9 @@ const Events = () => {
                     rounded-full
                     transition-all
                     duration-300
-                    ${
-                      activeCard === index
-                        ? "w-8 h-2.5 bg-white"
-                        : "w-2.5 h-2.5 bg-white/40"
+                    ${activeCard === index
+                      ? "w-8 h-2.5 bg-white"
+                      : "w-2.5 h-2.5 bg-white/40"
                     }
                   `}
                 />
@@ -511,7 +512,7 @@ const Events = () => {
                   "
                   style={{
                     background: "linear-gradient(135deg, #0B1026 0%, #111C44 35%, #1A2E6C 70%, #243B8A 100%)",
-                  }}  
+                  }}
                 >
                   <div className="w-[45%] h-full flex items-center justify-center p-8">
                     <img
@@ -536,7 +537,7 @@ const Events = () => {
                       {item.description}
                     </p>
 
-                   
+
                   </div>
                 </div>
               </div>
