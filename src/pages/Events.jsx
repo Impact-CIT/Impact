@@ -17,6 +17,7 @@ import {
   MapPin,
   ChevronLeft,
   ChevronRight,
+  Filter,
 } from "lucide-react";
 
 import Footer from "../components/Footer";
@@ -38,6 +39,7 @@ const Events = () => {
   const [search, setSearch] = useState("");
   const [selectedMonth, setSelectedMonth] = useState("All");
   const [filterType, setFilterType] = useState("All");
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
   const [bookState, setBookState] = useState("read");
   const bookRef = useRef(null);
@@ -210,55 +212,17 @@ const Events = () => {
       style={{ background: "linear-gradient(180deg, #1A0A3E 0%, #282D9B 50%, #1A0A3E 100%)" }}
     >
 
-      <section className="w-[90%] mx-auto mt-32 flex flex-col lg:flex-row items-center justify-between gap-8">
-        <div
-          className="
-            w-[425px]
-            h-[108px]
-            rounded-[20px]
-            bg-black
-            border-2
-            border-white/20
-            flex
-            items-center
-            justify-center
-            shadow-xl
-          "
+      <div className="w-full flex flex-col items-center justify-center mt-32 mb-10 relative">
+        <h1
+          className="font-['IBM_Plex_Serif'] text-5xl md:text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#B9D9FF] via-white to-[#B9D9FF] tracking-wide relative z-10 pb-2 text-center"
+          style={{ filter: "drop-shadow(2px 2px 3px rgba(0, 0, 0, 0.9))" }}
         >
-          <h1 className="text-white text-4xl font-bold text-center leading-[50px] font-['IBM_Plex_Serif']">
-            Upcoming Events
-            <br />& Conference
-          </h1>
-        </div>
+        Events & Conference
+        </h1>
+        <div className="w-48 h-1 bg-gradient-to-r from-transparent via-[#B9D9FF] to-transparent rounded-full opacity-70 mt-2"></div>
+      </div>
 
-        <div className="flex items-center gap-4">
-          {["Weekdays", "Popular", "Latest"].map((type) => (
-            <button
-              key={type}
-              onClick={() => setFilterType((prev) => prev === type ? "All" : type)}
-              className={`
-                px-6
-                py-2
-                rounded-full
-                text-sm
-                transition-all
-                duration-300
-                hover:scale-105
-                font-['Artifika']
-                border
-                ${filterType === type
-                  ? "bg-white text-black border-white"
-                  : "bg-black text-white border-white/20"
-                }
-              `}
-            >
-              {type}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <div className="w-[90%] mx-auto mt-10 flex justify-center">
+      <div className="w-[90%] mx-auto mt-10 flex flex-col sm:flex-row justify-center items-center gap-4 relative z-40">
         <div
           className="
             w-full
@@ -291,6 +255,36 @@ const Events = () => {
               font-['Artifika']
             "
           />
+        </div>
+
+        <div className="relative">
+          <button
+            onClick={() => setIsFilterOpen(!isFilterOpen)}
+            className="h-[60px] px-6 bg-black rounded-full flex items-center gap-3 shadow-2xl border border-white/20 text-white font-['Artifika'] hover:bg-white/10 transition-colors"
+          >
+            <Filter size={20} />
+            <span className="text-lg min-w-[70px] text-left">{filterType === "All" ? "Filter" : filterType}</span>
+            <ChevronDown size={20} className={`transition-transform duration-300 ${isFilterOpen ? "rotate-180" : ""}`} />
+          </button>
+
+          {isFilterOpen && (
+            <div className="absolute top-[110%] right-0 w-48 bg-[#0d122b] border border-white/20 rounded-2xl shadow-[0_10px_40px_rgba(0,0,0,0.8)] overflow-hidden z-50">
+              {["All", "Weekdays", "Popular", "Latest"].map((type) => (
+                <button
+                  key={type}
+                  onClick={() => {
+                    setFilterType(type);
+                    setIsFilterOpen(false);
+                  }}
+                  className={`w-full text-left px-5 py-3 font-['Artifika'] transition-colors hover:bg-white/10 ${
+                    filterType === type ? "text-[#B9D9FF] bg-white/5" : "text-white"
+                  }`}
+                >
+                  {type}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
