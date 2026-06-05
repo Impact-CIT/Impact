@@ -6,6 +6,99 @@ const About = () => {
 
     const cards = [img1, img2, img1, img2];
 
+    const CounterCard = ({ value, suffix, label, last }) => {
+
+        const [count, setCount] = React.useState(0);
+        const [startAnimation, setStartAnimation] = React.useState(false);
+
+        const cardRef = React.useRef(null);
+
+        React.useEffect(() => {
+
+            const observer = new IntersectionObserver(
+                ([entry]) => {
+
+                    if (entry.isIntersecting) {
+                        setStartAnimation(true);
+                    }
+
+                },
+                {
+                    threshold: 0.5,
+                }
+            );
+
+            if (cardRef.current) {
+                observer.observe(cardRef.current);
+            }
+
+            return () => observer.disconnect();
+
+        }, []);
+
+        React.useEffect(() => {
+
+            if (!startAnimation) return;
+
+            let start = 0;
+
+            const duration = 2000;
+            const increment = value / (duration / 20);
+
+            const timer = setInterval(() => {
+
+                start += increment;
+
+                if (start >= value) {
+                    start = value;
+                    clearInterval(timer);
+                }
+
+                setCount(Math.floor(start));
+
+            }, 20);
+
+            return () => clearInterval(timer);
+
+        }, [startAnimation, value]);
+
+        return (
+            <div
+                ref={cardRef}
+                className="flex flex-col items-center justify-center py-5"
+                style={{
+                    borderRight: !last
+                        ? "1px solid rgba(255,255,255,0.12)"
+                        : "none",
+                }}
+            >
+
+                <h1
+                    className="text-2xl md:text-3xl font-semibold text-white"
+                    style={{
+                        fontFamily: "Africana",
+                        lineHeight: "1",
+                    }}
+                >
+                    {count}
+                    {suffix}
+                </h1>
+
+                <p
+                    className="text-sm md:text-base text-[#E8ECFF] mt-1"
+                    style={{
+                        fontFamily: "Africana",
+                        fontWeight: "500",
+                        letterSpacing: "0.3px",
+                    }}
+                >
+                    {label}
+                </p>
+
+            </div>
+        );
+    };
+
     return (
         <div
             className="min-h-screen w-full text-white overflow-x-hidden"
@@ -36,8 +129,8 @@ const About = () => {
                         <div
                             key={index}
                             className={`rounded-2xl overflow-hidden ${index % 2 === 0
-                                    ? "animate-upDown"
-                                    : "animate-downUp"
+                                ? "animate-upDown"
+                                : "animate-downUp"
                                 }`}
                             style={{
                                 width: "228px",
@@ -92,6 +185,7 @@ const About = () => {
                     `}
                 </style>
             </section>
+
             <section className="w-full flex justify-center px-6 md:px-12 mt-28 pb-24">
                 <div className="w-full max-w-5xl text-center">
 
@@ -124,6 +218,56 @@ const About = () => {
 
                 </div>
             </section>
+
+            <section className="w-full flex justify-center px-6 md:px-12 pb-28">
+                <div
+                    className="w-full max-w-6xl rounded-2xl"
+                    style={{
+                        background:
+                            "linear-gradient(90deg, rgba(47,58,179,0.9) 0%, rgba(29,18,89,0.95) 100%)",
+                        border: "1px solid rgba(255,255,255,0.08)",
+                        boxShadow: "0px 10px 30px rgba(0,0,0,0.35)",
+                    }}
+                >
+
+                    <div className="grid grid-cols-2 md:grid-cols-5 text-center">
+
+                        <CounterCard
+                            value={40}
+                            suffix="+"
+                            label="Events"
+                        />
+
+                        <CounterCard
+                            value={140}
+                            suffix="+"
+                            label="Podcast"
+                        />
+
+                        <CounterCard
+                            value={10}
+                            suffix="+"
+                            label="Magazine"
+                        />
+
+                        <CounterCard
+                            value={20}
+                            suffix="+"
+                            label="Interview"
+                        />
+
+                        <CounterCard
+                            value={20}
+                            suffix="+"
+                            label="Conference"
+                            last={true}
+                        />
+
+                    </div>
+
+                </div>
+            </section>
+
         </div>
     );
 };
