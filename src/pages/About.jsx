@@ -6,11 +6,14 @@ const About = () => {
 
     const cards = [img1, img2, img1, img2];
     const teamCards = [
+        img2,
+        img1,
         img1,
         img2,
         img1,
         img2,
-        img1
+        img1,
+        img2
     ];
 
     const CounterCard = ({ value, suffix, label, last }) => {
@@ -328,7 +331,105 @@ const About = () => {
                 <div className="w-48 h-1 bg-gradient-to-r from-transparent via-[#B9D9FF] to-transparent rounded-full opacity-70 mt-2"></div>
             </div>
             
+            <section className="relative w-full h-[400px] sm:h-[500px] md:h-[700px] lg:h-[800px] overflow-hidden flex justify-center mt-20 mb-20">
+                <div className="absolute left-1/2 bottom-[40px] sm:bottom-[20px] md:bottom-[0px] lg:bottom-[0px] w-0 h-0 scale-[0.45] sm:scale-[0.6] md:scale-[0.8] lg:scale-100">
+                    {[...teamCards, ...teamCards].slice(0, 7).map((card, i) => (
+                        <div
+                            key={i}
+                            className="absolute"
+                            style={{
+                                width: '220px',
+                                height: '266px',
+                                left: '-110px',
+                                top: '-133px',
+                                animation: 'arcTravel 21s linear infinite',
+                                animationDelay: `-${i * 3}s`,
+                            }}
+                        >
+                            <img 
+                                src={card} 
+                                alt={`team-${i}`} 
+                                className="w-full h-full object-cover" 
+                                style={{
+                                    borderRadius: '40px',
+                                    boxShadow: '0 15px 40px rgba(0,0,0,0.4)',
+                                    border: '1px solid rgba(255,255,255,0.2)'
+                                }}
+                            />
+                        </div>
+                    ))}
+                </div>
+                 <style>
+                {`
+                    @keyframes arcTravel {
+                        0% {
+                            transform: rotate(-90deg) translateY(-650px);
+                            opacity: 0;
+                            z-index: 1;
+                            filter: brightness(0.6);
+                        }
+                        5% {
+                            opacity: 1;
+                        }
+                        10% {
+                            z-index: 2;
+                            filter: brightness(0.7);
+                        }
+                        20% {
+                            z-index: 3;
+                            filter: brightness(0.8);
+                        }
+                        30% {
+                            z-index: 4;
+                            filter: brightness(0.9);
+                        }
+                        40% {
+                            z-index: 5;
+                            filter: brightness(1);
+                        }
+                        45% {
+                            z-index: 6;
+                            filter: brightness(1.1);
+                        }
+                        50% {
+                            z-index: 10;
+                            filter: brightness(1.2) drop-shadow(0 0 15px rgba(255,255,255,0.4));
+                        }
+                        55% {
+                            z-index: 6;
+                            filter: brightness(1.1);
+                        }
+                        60% {
+                            z-index: 5;
+                            filter: brightness(1);
+                        }
+                        70% {
+                            z-index: 4;
+                            filter: brightness(0.9);
+                        }
+                        80% {
+                            z-index: 3;
+                            filter: brightness(0.8);
+                        }
+                        90% {
+                            z-index: 2;
+                            filter: brightness(0.7);
+                        }
+                        95% {
+                            opacity: 1;
+                        }
+                        100% {
+                            transform: rotate(90deg) translateY(-650px);
+                            opacity: 0;
+                            z-index: 1;
+                            filter: brightness(0.6);
+                        }
+                    }
+                `}
+            </style>
+            </section>
 
+           
         </div>
     );
 };
