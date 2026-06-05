@@ -2,14 +2,11 @@ import React from 'react';
 
 const About = () => {
     return (
-        <div className="p-8 max-w-4xl">
-            <h1 className="text-4xl font-bold text-white mb-6">About Impact</h1>
-            <div className="glass-card p-8">
-                <p className="text-lg text-gray-300 leading-relaxed">
-                    Impact is a leading organization dedicated to...
-                    [Junior 2: Add full mission and vision here]
-                </p>
-            </div>
+        <div
+            className="min-h-screen w-full text-white overflow-x-hidden"
+            style={{ background: "linear-gradient(180deg, #1A0A3E 0%, #282D9B 50%, #1A0A3E 100%)" }}
+        >
+
         </div>
     );
 };
