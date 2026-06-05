@@ -5,6 +5,13 @@ import img2 from '../data/Img2.jpeg';
 const About = () => {
 
     const cards = [img1, img2, img1, img2];
+    const teamCards = [
+        img1,
+        img2,
+        img1,
+        img2,
+        img1
+    ];
 
     const CounterCard = ({ value, suffix, label, last }) => {
 
@@ -267,6 +274,60 @@ const About = () => {
 
                 </div>
             </section>
+            <div className="w-full flex flex-col items-center justify-center mt-05 mb-10 relative">
+                <h1
+                    className="font-['IBM_Plex_Serif'] text-5xl md:text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#B9D9FF] via-white to-[#B9D9FF] tracking-wide relative z-10 pb-2 text-center"
+                    style={{
+                        filter:
+                            "drop-shadow(2px 2px 3px rgba(0, 0, 0, 0.9))",
+                    }}
+                >
+                    Our Story
+                </h1>
+
+                <div className="w-48 h-1 bg-gradient-to-r from-transparent via-[#B9D9FF] to-transparent rounded-full opacity-70 mt-2"></div>
+            </div>
+            <section className="w-full flex justify-center items-center pb-32 mt-16 px-6">
+
+                <div
+                    className="rounded-3xl overflow-hidden relative"
+                    style={{
+                        width: "912px",
+                        height: "555px",
+                        background:
+                            "linear-gradient(180deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.06) 100%)",
+                        backdropFilter: "blur(14px)",
+                        border: "1px solid rgba(255,255,255,0.15)",
+                        boxShadow: "0px 15px 40px rgba(0,0,0,0.45)",
+                    }}
+                >
+
+                    <iframe
+                        width="100%"
+                        height="100%"
+                        src="https://youtu.be/h_8NbusLnGg?si=k0xQPLOHasFJFWUb "
+                        title="YouTube video player"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                    ></iframe>
+
+                </div>
+
+            </section>
+            <div className="w-full flex flex-col items-center justify-center mt-05 mb-10 relative">
+                <h1
+                    className="font-['IBM_Plex_Serif'] text-5xl md:text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#B9D9FF] via-white to-[#B9D9FF] tracking-wide relative z-10 pb-2 text-center"
+                    style={{
+                        filter:
+                            "drop-shadow(2px 2px 3px rgba(0, 0, 0, 0.9))",
+                    }}
+                >
+                    Meet Our Team
+                </h1>
+
+                <div className="w-48 h-1 bg-gradient-to-r from-transparent via-[#B9D9FF] to-transparent rounded-full opacity-70 mt-2"></div>
+            </div>
+            
 
         </div>
     );
