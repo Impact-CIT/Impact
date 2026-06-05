@@ -311,7 +311,7 @@ const About = () => {
                     <iframe
                         width="100%"
                         height="100%"
-                        src="https://youtu.be/h_8NbusLnGg?si=k0xQPLOHasFJFWUb "
+                        src="https://www.youtube.com/embed/h_8NbusLnGg?si=k0xQPLOHasFJFWUb"
                         title="YouTube video player"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowFullScreen
