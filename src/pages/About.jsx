@@ -35,11 +35,10 @@ const About = () => {
                     {cards.map((card, index) => (
                         <div
                             key={index}
-                            className={`rounded-2xl overflow-hidden ${
-                                index % 2 === 0
+                            className={`rounded-2xl overflow-hidden ${index % 2 === 0
                                     ? "animate-upDown"
                                     : "animate-downUp"
-                            }`}
+                                }`}
                             style={{
                                 width: "228px",
                                 height: "317px",
@@ -92,7 +91,38 @@ const About = () => {
                         }
                     `}
                 </style>
+            </section>
+            <section className="w-full flex justify-center px-6 md:px-12 mt-28 pb-24">
+                <div className="w-full max-w-5xl text-center">
 
+                    <h2
+                        className="font-['IBM_Plex_Serif'] text-4xl md:text-5xl font-bold text-[#EAF2FF] mb-8 leading-[1.3]"
+                        style={{
+                            textShadow:
+                                "0px 4px 15px rgba(0,0,0,0.45)",
+                        }}
+                    >
+                        What is Impact?
+                    </h2>
+
+                    <p
+                        className="font-['Artifika'] text-lg md:text-xl leading-[42px] text-[#E6ECFF] text-justify"
+                        style={{
+                            textShadow:
+                                "0px 2px 8px rgba(0,0,0,0.35)",
+                        }}
+                    >
+                        Impact is the student community of Chennai Institute of
+                        Technology, focusing on helping students along their career
+                        paths. Through informative podcasts, innovative events, and
+                        enchanting articles, we help students explore deep into their
+                        subjects of interest and move out of their comfort zones to
+                        delve deep into their career paths to be the best version of
+                        themselves. At Impact, we help students bring out their innate
+                        creativity and talent by allowing them to express themselves.
+                    </p>
+
+                </div>
             </section>
         </div>
     );
