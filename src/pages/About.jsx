@@ -1,6 +1,9 @@
 import React from 'react';
 import img1 from '../data/Img1.jpeg';
 import img2 from '../data/Img2.jpeg';
+import logoImg from '../data/logo.png';
+import Implogo from '../data/impactwhitelogo.png';
+
 
 const About = () => {
 
@@ -332,6 +335,19 @@ const About = () => {
             </div>
             
             <section className="relative w-full h-[400px] sm:h-[500px] md:h-[700px] lg:h-[800px] overflow-hidden flex justify-center mt-20 mb-20">
+            
+                <div className="absolute top-[65%] left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none">
+                    <img 
+                        src={Implogo} 
+                        alt="Impact Logo" 
+                        className="w-[350px] sm:w-[550px] md:w-[750px] lg:w-[950px] xl:w-[1100px] max-w-none h-auto opacity-95"
+                        style={{
+                            filter: 'drop-shadow(0 0 45px rgba(185, 217, 255, 0.35))',
+                            animation: 'floatLogo 5s ease-in-out infinite'
+                        }}
+                    />
+                </div>
+
                 <div className="absolute left-1/2 bottom-[40px] sm:bottom-[20px] md:bottom-[0px] lg:bottom-[0px] w-0 h-0 scale-[0.45] sm:scale-[0.6] md:scale-[0.8] lg:scale-100">
                     {[...teamCards, ...teamCards].slice(0, 7).map((card, i) => (
                         <div
@@ -361,6 +377,14 @@ const About = () => {
                 </div>
                  <style>
                 {`
+                    @keyframes floatLogo {
+                        0%, 100% {
+                            transform: translateY(0px);
+                        }
+                        50% {
+                            transform: translateY(-15px);
+                        }
+                    }
                     @keyframes arcTravel {
                         0% {
                             transform: rotate(-90deg) translateY(-650px);
