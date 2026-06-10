@@ -1,6 +1,6 @@
-import edition6 from "../assets/edition6.png";
-import edition4 from "../assets/edition5.png";
-import edition5 from "../assets/edition4.png";
+import edition6 from "../assets/edition06.png";
+import edition4 from "../assets/edition05.png";
+import edition5 from "../assets/edition04.png";
 
 
 export const podcastList = [
