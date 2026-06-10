@@ -1,3 +1,8 @@
+import edition6 from "../assets/edition6.png";
+import edition4 from "../assets/edition5.png";
+import edition5 from "../assets/edition4.png";
+
+
 export const podcastList = [
     {
         id: 1,
@@ -27,21 +32,21 @@ export const magazineList = [
         id: 1,
         title: "Impact Winter 2024",
         issue: "Issue #12",
-        coverImage: "https://images.unsplash.com/photo-1504711434969-e33886168f5c?q=80&w=800&auto=format&fit=crop",
+        coverImage: edition5,
         pdfLink: "/downloads/winter-2024.pdf"
     },
     {
         id: 2,
         title: "The Innovation Age",
         issue: "Special Edition",
-        coverImage: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=800&auto=format&fit=crop",
+        coverImage: edition6,
         pdfLink: "/downloads/innovation.pdf"
     },
     {
         id: 3,
         title: "Sustainable Living",
         issue: "Issue #11",
-        coverImage: "https://images.unsplash.com/photo-1589118949245-7d38baf380d6?q=80&w=800&auto=format&fit=crop",
+        coverImage: edition4,
         pdfLink: "/downloads/sustainable.pdf"
     }
 ];
