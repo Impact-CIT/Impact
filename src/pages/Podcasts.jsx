@@ -10,6 +10,7 @@ const Podcasts = () => {
     const [podcasts, setPodcasts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [visibleCount, setVisibleCount] = useState(6);
+    const [searchQuery, setSearchQuery] = useState('');
 
     useEffect(() => {
         document.title = "Latest Podcasts - Impact";
@@ -42,6 +43,7 @@ const Podcasts = () => {
                             id: item.id,
                             title: item.title,
                             host: item.host,
+                            description: item.description || '',
                             image: item.image_url,
                             link: item.audio_link,
                             duration: item.duration,
@@ -68,20 +70,33 @@ const Podcasts = () => {
         setVisibleCount(prev => prev + 6);
     };
 
+    useEffect(() => {
+        setVisibleCount(6);
+    }, [searchQuery]);
+
+    const filteredPodcasts = podcasts.filter(podcast => {
+        const query = searchQuery.toLowerCase().trim();
+        if (!query) return true;
+        return (
+            (podcast.title && podcast.title.toLowerCase().includes(query)) ||
+            (podcast.host && podcast.host.toLowerCase().includes(query)) ||
+            (podcast.description && podcast.description.toLowerCase().includes(query))
+        );
+    });
+
     if (loading) {
         return (
-            <div className="p-8 flex justify-center items-center min-h-[50vh] bg-[#17135F]">
+            <div className="p-8 flex justify-center items-center min-h-[50vh] bg-bg-dark">
                 <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-white"></div>
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen" style={{ backgroundColor: '#17135F', paddingBottom: '4rem' }}>
+        <div className="min-h-screen" style={{ background: 'linear-gradient(to bottom, #1A0A3E 0%, #282D9B 50%, #1A0A3E 100%)', paddingBottom: '4rem' }}>
             {/* Hero Section */}
             <section
-                className="w-full px-6 py-16 md:py-24"
-                style={{ background: 'linear-gradient(135deg, #17135F 0%, #241A7A 50%, #2E238F 100%)' }}
+                className="w-full px-6 py-16 md:py-24 bg-transparent"
             >
                 <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-12">
                     {/* Left Side */}
@@ -137,103 +152,154 @@ const Podcasts = () => {
             </section>
 
             {/* Latest Podcasts Section */}
-            <section className="max-w-6xl mx-auto px-6 py-12">
-                <div className="mb-10">
-                    {/* Top line and earbuds row */}
-                    <div className="flex items-center mb-2" style={{ width: 'fit-content' }}>
-                        <div className="h-[2px] bg-white/85" style={{ width: '220px' }}></div>
-                        <div className="flex items-end -space-x-3 relative" style={{ marginLeft: '-4px', marginBottom: '-18px' }}>
-                            <img
-                                src={earbud4}
-                                alt="Earbud Left"
-                                className="w-14 h-14 object-contain"
-                                style={{ transform: 'rotate(-20deg)' }}
-                            />
-                            <img
-                                src={earbud22}
-                                alt="Earbud Right"
-                                className="w-10 h-10 object-contain"
-                                style={{ transform: 'rotate(15deg)', marginTop: '4px' }}
-                            />
+            <section className="max-w-7xl mx-auto px-0 py-12">
+                <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
+                    <div>
+                        {/* Top line and earbuds row */}
+                        <div className="flex items-center mb-2" style={{ width: 'fit-content' }}>
+                            <div className="h-[2px] bg-white/85" style={{ width: '220px' }}></div>
+                            <div className="flex items-end -space-x-3 relative" style={{ marginLeft: '-4px', marginBottom: '-18px' }}>
+                                <img
+                                    src={earbud4}
+                                    alt="Earbud Left"
+                                    className="w-14 h-14 object-contain"
+                                    style={{ transform: 'rotate(-20deg)' }}
+                                />
+                                <img
+                                    src={earbud22}
+                                    alt="Earbud Right"
+                                    className="w-10 h-10 object-contain"
+                                    style={{ transform: 'rotate(15deg)', marginTop: '4px' }}
+                                />
+                            </div>
                         </div>
+                        <h2 className="text-4xl md:text-5xl font-serif font-normal text-white tracking-wide">
+                            Latest podcasts
+                        </h2>
                     </div>
-                    <h2 className="text-4xl md:text-5xl font-serif font-normal text-white tracking-wide">
-                        Latest podcasts
-                    </h2>
+
+                    {/* Search Bar */}
+                    <div className="relative w-full md:w-80 lg:w-96 group">
+                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <svg className="h-5 w-5 text-white/50 group-focus-within:text-white/80 transition-colors duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                        </div>
+                        <input
+                            type="text"
+                            placeholder="Search podcasts..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="block w-full pl-11 pr-10 py-3 bg-white/5 border border-white/10 rounded-2xl text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-white/20 focus:border-white/30 backdrop-blur-md transition-all duration-300 hover:bg-white/10 text-sm"
+                        />
+                        {searchQuery && (
+                            <button
+                                onClick={() => setSearchQuery('')}
+                                className="absolute inset-y-0 right-0 pr-3 flex items-center text-white/45 hover:text-white/80 transition-colors duration-200"
+                                aria-label="Clear search"
+                            >
+                                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
-                    {podcasts.slice(0, visibleCount).map((podcast) => (
-                        <a
-                            key={podcast.id}
-                            href={podcast.link || '#'}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex flex-col group transition-all duration-300 hover:-translate-y-2 block"
-                            style={{
-                                backgroundColor: '#1E1772',
-                                border: '1px solid rgba(255, 255, 255, 0.12)',
-                                borderRadius: '16px',
-                                overflow: 'hidden',
-                                boxShadow: '0 20px 40px -10px rgba(0, 0, 0, 0.4)'
-                            }}
-                        >
-                            {/* Image */}
-                            <div className="p-4">
-                                <div className="w-full aspect-square overflow-hidden rounded-xl">
-                                    <img
-                                        src={podcast.image}
-                                        alt={podcast.title}
-                                        className="w-full h-full object-cover rounded-xl transition-transform duration-300 group-hover:scale-105"
-                                    />
-                                </div>
-                            </div>
-
-                            {/* Content */}
-                            <div className="px-5 pb-6 pt-1 flex flex-col flex-grow">
-                                {/* Metadata Row */}
-                                <div className="flex items-center gap-2.5 text-xs md:text-sm mb-4">
-                                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/5 text-white/90 font-medium">
-                                        <svg className="w-3 h-3 text-white fill-none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                                        </svg>
-                                        <span>{podcast.duration || '9 min'}</span>
-                                    </div>
-                                    <span className="text-white/30">•</span>
-                                    <span className="text-white/50">{podcast.date || 'Nov 19, 2025'}</span>
-                                </div>
-
-                                <h3 className="text-xl font-serif font-semibold leading-snug text-white mb-2 line-clamp-2">
-                                    {podcast.title}
-                                </h3>
-
-                                <div className="mt-auto pt-2">
-                                    <p className="text-sm font-medium tracking-wide text-[#CDBC9A]">
-                                        {podcast.host || 'Impact Creator'}
-                                    </p>
-                                </div>
-                            </div>
-                        </a>
-                    ))}
-                </div>
-
-                {/* Bottom Separator & Load More */}
-                <div className="mt-12">
-                    <div className="w-48 h-[2px] bg-white/80 mb-6"></div>
-                    {visibleCount < podcasts.length && (
-                        <div className="flex justify-start">
-                            <button
-                                onClick={handleLoadMore}
-                                className="flex items-center gap-2 px-6 py-3 font-medium transition-all duration-200 bg-white/10 hover:bg-white/20 border border-white/5 text-white rounded-xl"
+                    {filteredPodcasts.length > 0 ? (
+                        filteredPodcasts.slice(0, visibleCount).map((podcast) => (
+                            <a
+                                key={podcast.id}
+                                href={podcast.link || '#'}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex flex-col group transition-all duration-300 hover:-translate-y-2 block"
+                                style={{
+                                    backgroundColor: '#1E1772',
+                                    border: '1px solid rgba(255, 255, 255, 0.12)',
+                                    borderRadius: '16px',
+                                    overflow: 'hidden',
+                                    boxShadow: '0 20px 40px -10px rgba(0, 0, 0, 0.4)'
+                                }}
                             >
-                                <svg className="w-3.5 h-3.5 text-white fill-none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                                {/* Image */}
+                                <div className="p-4">
+                                    <div className="w-full aspect-square overflow-hidden rounded-xl">
+                                        <img
+                                            src={podcast.image}
+                                            alt={podcast.title}
+                                            className="w-full h-full object-cover rounded-xl transition-transform duration-300 group-hover:scale-105"
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Content */}
+                                <div className="px-5 pb-6 pt-1 flex flex-col flex-grow">
+                                    {/* Metadata Row */}
+                                    <div className="flex items-center gap-2.5 text-xs md:text-sm mb-4">
+                                        <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/5 text-white/90 font-medium">
+                                            <svg className="w-3 h-3 text-white fill-none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                                            </svg>
+                                            <span>{podcast.duration || '9 min'}</span>
+                                        </div>
+                                        <span className="text-white/30">•</span>
+                                        <span className="text-white/50">{podcast.date || 'Nov 19, 2025'}</span>
+                                    </div>
+
+                                    <h3 className="text-xl font-serif font-semibold leading-snug text-white mb-2 line-clamp-2">
+                                        {podcast.title}
+                                    </h3>
+
+                                    <div className="mt-auto pt-2">
+                                        <p className="text-sm font-medium tracking-wide text-[#CDBC9A]">
+                                            {podcast.host || 'Impact Creator'}
+                                        </p>
+                                    </div>
+                                </div>
+                            </a>
+                        ))
+                    ) : (
+                        <div className="col-span-full py-16 px-4 flex flex-col items-center justify-center text-center rounded-3xl bg-white/5 border border-white/10 backdrop-blur-md">
+                            <div className="p-4 rounded-full bg-white/10 mb-4 animate-pulse">
+                                <svg className="w-12 h-12 text-white/60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                                 </svg>
-                                <span>Load More Episodes</span>
+                            </div>
+                            <h3 className="text-xl font-serif font-semibold text-white mb-2">No podcasts match your search</h3>
+                            <p className="text-white/60 text-sm max-w-md mb-6">
+                                We couldn't find any episodes matching "{searchQuery}". Try checking for spelling errors or search for other hosts or topics.
+                            </p>
+                            <button
+                                onClick={() => setSearchQuery('')}
+                                className="px-6 py-2.5 bg-white/15 hover:bg-white/25 text-white font-medium rounded-xl border border-white/5 transition-all duration-200 text-sm"
+                            >
+                                Clear search query
                             </button>
                         </div>
                     )}
                 </div>
+
+                {/* Bottom Separator & Load More */}
+                {filteredPodcasts.length > 0 && (
+                    <div className="mt-12">
+                        <div className="w-48 h-[2px] bg-white/80 mb-6"></div>
+                        {visibleCount < filteredPodcasts.length && (
+                            <div className="flex justify-start">
+                                <button
+                                    onClick={handleLoadMore}
+                                    className="flex items-center gap-2 px-6 py-3 font-medium transition-all duration-200 bg-white/10 hover:bg-white/20 border border-white/5 text-white rounded-xl"
+                                >
+                                    <svg className="w-3.5 h-3.5 text-white fill-none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                                    </svg>
+                                    <span>Load More Episodes</span>
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
             </section>
         </div>
     );
