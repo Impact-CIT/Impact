@@ -15,19 +15,19 @@ pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.vers
 const SECTIONS_DATA = [
     {
         title: 'CAMPUS LIFE',
-        description: 'Dive into the vibrant pulse of campus culture — from festivals that light up the night to quiet mornings in the library. Discover stories of friendship, resilience, and the everyday magic that makes CIT feel like home.',
+        description: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Corrupti nihil deleniti iure dolor, ab dolores molestiae nulla magni magnam inventore explicabo reprehenderit error amet molestias ducimus. Ex asperiores doloremque corrupti.',
     },
     {
         title: 'STUDENT HQ',
-        description: 'The nerve center of student-led innovation. From hackathons and research breakthroughs to art exhibitions and debates — this is where ideas spark, grow, and transform into real-world impact.',
+        description: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Corrupti nihil deleniti iure dolor, ab dolores molestiae nulla magni magnam inventore explicabo reprehenderit error amet molestias ducimus. Ex asperiores doloremque corrupti.',
     },
     {
         title: 'CAREER',
-        description: 'Navigate the roadmap from classroom to career. Industry insights, alumni spotlights, internship guides, and placement success stories — everything you need to chart your professional journey with confidence.',
+        description: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Corrupti nihil deleniti iure dolor, ab dolores molestiae nulla magni magnam inventore explicabo reprehenderit error amet molestias ducimus. Ex asperiores doloremque corrupti.',
     },
     {
         title: 'XPLORE',
-        description: 'Step beyond the ordinary. Travel diaries, tech deep-dives, creative essays, and thought-provoking features that push the envelope. Xplore is where curiosity meets storytelling in its most unfiltered form.',
+        description: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Corrupti nihil deleniti iure dolor, ab dolores molestiae nulla magni magnam inventore explicabo reprehenderit error amet molestias ducimus. Ex asperiores doloremque corrupti.',
     },
 ];
 
@@ -39,16 +39,16 @@ const SectionPage = React.forwardRef(({ section, index, ...props }, ref) => (
         className={`page-flip-page ${props.className || ''}`}
         style={{
             ...props.style,
-            backgroundColor: '#0b061c',
+            backgroundColor: '#050414',
             overflow: 'hidden'
         }}
     >
-        {/* Inner wrapper container handles flexbox alignment safely without interfering with pageflip geometry */}
+        {/* Inner wrapper container matches image_eb8f61.png with a horizontal gradient orientation */}
         <div style={{
             width: '100%',
             height: '100%',
-            // FIXED: Replicated the exact high-end gradient from the Hero section
-            background: 'linear-gradient(135deg, #120e36 0%, #0b061c 50%, #1a1c5e 100%)',
+            // FIXED: Shifted to a horizontal axis (to right) pulling deep shadow on the left to glowing royal blue on the right
+            background: 'linear-gradient(to right, #050414 0%, #0a0729 45%, #16155c 85%, #1c1a6e 100%)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -56,17 +56,17 @@ const SectionPage = React.forwardRef(({ section, index, ...props }, ref) => (
             padding: '0 50px',
             position: 'relative'
         }}>
-            {/* Ambient Stardust Graphic Layer matching your Hero Card */}
+            {/* Ambient Stardust Graphic Layer */}
             <div style={{
                 position: 'absolute',
                 inset: 0,
                 backgroundImage: "url('https://www.transparenttextures.com/patterns/stardust.png')",
-                opacity: 0.15,
+                opacity: 0.12,
                 mixBlendMode: 'overlay',
                 pointerEvents: 'none'
             }} />
 
-            {/* Centered content block with bounded max-width to pull components closer together */}
+            {/* Centered content block */}
             <div style={{ 
                 display: 'flex', 
                 width: '100%', 
@@ -88,20 +88,18 @@ const SectionPage = React.forwardRef(({ section, index, ...props }, ref) => (
                     <h4 style={{
                         fontSize: '2.1rem',
                         fontWeight: 300,
-                        letterSpacing: '0.2em', /* Tracked out serif styling */
+                        letterSpacing: '0.2em',
                         color: '#ffffff',
                         margin: 0,
                         lineHeight: 1.2,
                         textTransform: 'uppercase',
-                        // FIXED: Enforced matching premium Serif typography
                         fontFamily: 'Georgia, Cambria, "Times New Roman", Times, serif'
                     }}>
                         {section.title}
                     </h4>
 
-                    {/* FIXED: Underlined accent line tracking matching the thin Lumos styling */}
+                    {/* Accent line tracking matching the thin Lumos styling */}
                     <div style={{ 
-                        // FIXED: Automatically scales size dependent on your title string length
                         width: section.title.length > 8 ? '72px' : '52px', 
                         height: '1px', 
                         backgroundColor: 'rgba(255,255,255,0.5)', 
@@ -114,7 +112,6 @@ const SectionPage = React.forwardRef(({ section, index, ...props }, ref) => (
                     <p style={{
                         fontSize: '0.95rem',
                         color: 'rgba(255,255,255,0.8)',
-                        // FIXED: High font contrast separation (light weight variant layout vs bold/tracked titles)
                         fontWeight: 300, 
                         lineHeight: 1.65,
                         margin: 0,
