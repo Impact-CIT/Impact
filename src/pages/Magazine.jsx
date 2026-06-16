@@ -15,19 +15,19 @@ pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.vers
 const SECTIONS_DATA = [
     {
         title: 'CAMPUS LIFE',
-        description: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Corrupti nihil deleniti iure dolor, ab dolores molestiae nulla magni magnam inventore explicabo reprehenderit error amet molestias ducimus. Ex asperiores doloremque corrupti.',
+        description: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Modi laborum totam esse at hic illo nostrum repellendus quaerat dolores inventore voluptatem veritatis, laboriosam odio magni distinctio nisi sit. Illo, quisquam.',
     },
     {
         title: 'STUDENT HQ',
-        description: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Corrupti nihil deleniti iure dolor, ab dolores molestiae nulla magni magnam inventore explicabo reprehenderit error amet molestias ducimus. Ex asperiores doloremque corrupti.',
+        description: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Modi laborum totam esse at hic illo nostrum repellendus quaerat dolores inventore voluptatem veritatis, laboriosam odio magni distinctio nisi sit. Illo, quisquam.',
     },
     {
         title: 'CAREER',
-        description: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Corrupti nihil deleniti iure dolor, ab dolores molestiae nulla magni magnam inventore explicabo reprehenderit error amet molestias ducimus. Ex asperiores doloremque corrupti.',
+        description: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Modi laborum totam esse at hic illo nostrum repellendus quaerat dolores inventore voluptatem veritatis, laboriosam odio magni distinctio nisi sit. Illo, quisquam.',
     },
     {
         title: 'XPLORE',
-        description: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Corrupti nihil deleniti iure dolor, ab dolores molestiae nulla magni magnam inventore explicabo reprehenderit error amet molestias ducimus. Ex asperiores doloremque corrupti.',
+        description: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Modi laborum totam esse at hic illo nostrum repellendus quaerat dolores inventore voluptatem veritatis, laboriosam odio magni distinctio nisi sit. Illo, quisquam.',
     },
 ];
 
@@ -47,7 +47,6 @@ const SectionPage = React.forwardRef(({ section, index, ...props }, ref) => (
         <div style={{
             width: '100%',
             height: '100%',
-            // FIXED: Shifted to a horizontal axis (to right) pulling deep shadow on the left to glowing royal blue on the right
             background: 'linear-gradient(to right, #050414 0%, #0a0729 45%, #16155c 85%, #1c1a6e 100%)',
             display: 'flex',
             alignItems: 'center',
@@ -98,7 +97,6 @@ const SectionPage = React.forwardRef(({ section, index, ...props }, ref) => (
                         {section.title}
                     </h4>
 
-                    {/* Accent line tracking matching the thin Lumos styling */}
                     <div style={{ 
                         width: section.title.length > 8 ? '72px' : '52px', 
                         height: '1px', 
@@ -395,6 +393,7 @@ const Magazine = () => {
                         }
                     >
                         <HTMLFlipBook
+                            key={viewMode}
                             ref={flipBookRef}
                             width={pdfPageWidth}
                             height={Math.round(pdfPageWidth * 1.3)}
@@ -403,8 +402,9 @@ const Magazine = () => {
                             maxWidth={900}
                             minHeight={400}
                             maxHeight={1400}
-                            showCover={true}
+                            showCover={viewMode === 'double'}
                             usePortrait={viewMode === 'single'}
+                            startPage={currentPage - 1}
                             mobileScrollSupport={true}
                             onFlip={onPageFlip}
                             className="shadow-[0_30px_100px_rgba(0,0,0,0.9)] rounded-sm overflow-hidden"
@@ -559,35 +559,29 @@ const Magazine = () => {
         document.body
     ) : null;
 
-    // --- STANDARD ARCHIVE LANDING GALLERY VIEW ---
+    // --- ARCHIVE LANDING GALLERY VIEW ---
     return (
         <>
             {readerPortal}
 
             <div className="w-full min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#2a1b54] via-[#110729] to-[#070314] text-white flex flex-col font-sans selection:bg-white selection:text-black">
-
-                {/* Main Centered Stage Wrapper */}
                 <div className="w-full max-w-6xl mx-auto px-6 pt-24 pb-24 flex flex-col items-stretch">
 
                     {/* 1. HERO GRADIENT DECK */}
                     <div className="relative w-full p-10 md:p-14 rounded-3xl mb-24 items-stretch overflow-hidden group">
-                        {/* Animated Background Layers */}
                         <div className="absolute inset-0 bg-gradient-to-br from-[#120e36] via-[#0b061c] to-[#1a1c5e] z-0"></div>
                         <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-20 mix-blend-overlay z-0"></div>
                         <div className="absolute -top-[50%] -left-[50%] w-[200%] h-[200%] bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.03)_0%,transparent_50%)] z-0 opacity-0 group-hover:opacity-100 transition-opacity duration-1000"></div>
-
-                        {/* Glass Border Shell */}
                         <div className="absolute inset-0 border border-white/10 rounded-3xl z-10 pointer-events-none"></div>
 
                         <div className="relative z-20 grid grid-cols-1 md:grid-cols-2 gap-14">
-                            {/* Left Hand: Lumos Details Block */}
                             <div className="flex flex-col justify-between items-start text-left">
                                 <div>
                                     <h2 className="text-4xl font-light tracking-[0.25em] font-serif mb-2 text-white uppercase drop-shadow-lg">LUMOS</h2>
                                     <div className="h-[1px] w-16 bg-white/50 mb-5"></div>
                                     <p className="text-[10px] text-white/70 font-semibold uppercase tracking-[0.3em] mb-5">Chennai Institute of Technology</p>
                                     <p className="text-sm text-gray-300 font-light leading-relaxed max-w-md opacity-90">
-                                        Lorem ipsum dolor sit amet consectetur adipisicing elit. Nesciunt animi, quisquam rem officiis officia est odio praesentium laborum reprehenderit voluptate at. Modi maiores autem eaque possimus, quod sed reiciendis praesentium.lorem Lorem ipsum dolor sit amet consectetur, adipisicing elit. Fuga dolor distinctio quidem possimus velit doloribus ducimus accusamus pariatur molestias eos quam id asperiores placeat culpa aliquam, quaerat, deleniti nobis tempora.
+                                        Lorem ipsum dolor sit amet consectetur adipisicing elit. Nesciunt animi, quisquam rem officiis officia est odio praesentium laborum reprehenderit voluptate at. Modi maiores autem eaque possimus, quod sed reiciendis praesentium.
                                     </p>
                                 </div>
                                 <button className="mt-10 text-xs text-white border border-white/20 px-8 py-3 rounded-full hover:bg-white hover:text-black transition-all duration-300 uppercase tracking-widest font-medium shadow-[0_0_20px_rgba(255,255,255,0.05)] hover:shadow-[0_0_20px_rgba(255,255,255,0.2)]">
@@ -595,7 +589,6 @@ const Magazine = () => {
                                 </button>
                             </div>
 
-                            {/* Right Hand: Sections Logo Block */}
                             <div className="flex flex-col justify-between items-start text-left border-t md:border-t-0 md:border-l border-white/10 pt-10 md:pt-0 md:pl-14">
                                 <div className="w-full">
                                     <h2 className="text-4xl font-light tracking-[0.25em] font-serif mb-2 text-white uppercase drop-shadow-lg">SECTIONS</h2>
@@ -617,11 +610,10 @@ const Magazine = () => {
                         <div className="hidden md:block flex-grow h-[1px] bg-gradient-to-r from-white/20 to-transparent"></div>
                     </div>
 
-                    {/* 3. FLIPBOOK-ANIMATED SECTIONS CONTAINER — LARGE HORIZONTAL */}
-                    <div className="w-full flex flex-col items-center mb-32">
-                        {/* Flipbook wrapper */}
+                    {/* 3. FLIPBOOK-ANIMATED SECTIONS CONTAINER */}
+                    {/* CHANGED: Adjusted mb-32 to mb-24 to balance layout spacing uniformly */}
+                    <div className="w-full flex flex-col items-center mb-24">
                         <div className="w-full flex justify-center items-center py-4 relative">
-                            {/* Navigation arrows */}
                             <button
                                 onClick={handleSectionPrev}
                                 disabled={currentSectionPage === 0}
@@ -632,7 +624,6 @@ const Magazine = () => {
                                 </svg>
                             </button>
 
-                            {/* Main Card Viewport Wrapper */}
                             <div style={{
                                 width: '100%',
                                 maxWidth: '800px',
@@ -671,9 +662,8 @@ const Magazine = () => {
                             </button>
                         </div>
 
-                        {/* Page indicators */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '24px' }}>
-                            {SECTIONS_DATA.map((section, idx) => (
+                            {SECTIONS_DATA.map((_, idx) => (
                                 <button
                                     key={idx}
                                     onClick={() => {
@@ -681,14 +671,7 @@ const Magazine = () => {
                                             sectionsFlipBookRef.current.pageFlip().turnToPage(idx);
                                         }
                                     }}
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        background: 'none',
-                                        border: 'none',
-                                        cursor: 'pointer',
-                                        padding: '4px',
-                                    }}
+                                    style={{ display: 'flex', alignItems: 'center', background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}
                                 >
                                     <div
                                         style={{
@@ -715,7 +698,6 @@ const Magazine = () => {
                             </div>
                         </div>
 
-                        {/* GRID SYSTEM */}
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-y-20 gap-x-12 w-full">
                             {magazines && magazines.length > 0 ? (
                                 magazines.map((item) => (
@@ -734,8 +716,6 @@ const Magazine = () => {
                                                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                                                 loading="lazy"
                                             />
-
-                                            {/* Hover Interaction Overlay */}
                                             <div className="absolute inset-0 bg-[#0d051e]/70 opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-center justify-center backdrop-blur-[2px]">
                                                 <span className="text-white bg-white/10 border border-white px-8 py-3 rounded-full text-xs uppercase tracking-[0.2em] font-medium transform translate-y-6 group-hover:translate-y-0 transition-transform duration-500 ease-out shadow-[0_0_20px_rgba(255,255,255,0.1)] hover:bg-white hover:text-black">
                                                     Read Issue
@@ -743,7 +723,6 @@ const Magazine = () => {
                                             </div>
                                         </div>
 
-                                        {/* Row Metadata Block */}
                                         <div className="mt-6 flex flex-col items-center sm:items-start text-center sm:text-left w-full max-w-[340px] transition-transform duration-500 group-hover:-translate-y-1">
                                             <div className="flex items-center gap-3 mb-3">
                                                 <span className="bg-white/10 px-3 py-1 rounded text-white/80 font-medium text-[10px] tracking-widest uppercase transition-colors duration-300 group-hover:bg-white/20 group-hover:text-white">
@@ -753,7 +732,6 @@ const Magazine = () => {
                                                     {item.date || "JAN 2026"}
                                                 </span>
                                             </div>
-
                                             <h2 className="text-2xl font-light text-white/90 tracking-wide m-0 p-0 font-serif leading-snug transition-colors duration-300 group-hover:text-white">
                                                 {item.title || "Untitled Issue"}
                                             </h2>
