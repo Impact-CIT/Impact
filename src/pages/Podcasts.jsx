@@ -5,6 +5,7 @@ import impactLogo from '../assets/Impact Main Logo.png';
 import earbud22 from '../assets/earbud 2 2.svg';
 import earbud4 from '../assets/earbud 4.svg';
 import component17 from '../assets/Component 17.png';
+import HeroVisualizer from '../components/HeroVisualizer';
 
 const Podcasts = () => {
     const [podcasts, setPodcasts] = useState([]);
@@ -96,9 +97,12 @@ const Podcasts = () => {
         <div className="min-h-screen" style={{ background: 'linear-gradient(to bottom, #1A0A3E 0%, #282D9B 50%, #1A0A3E 100%)', paddingBottom: '4rem' }}>
             {/* Hero Section */}
             <section
-                className="w-full px-6 py-16 md:py-24 bg-transparent"
+                className="w-full px-6 py-16 md:py-24 bg-transparent relative overflow-hidden"
             >
-                <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-12">
+                {/* Animated Music Visualizer Background */}
+                <HeroVisualizer />
+
+                <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-12 relative z-10">
                     {/* Left Side */}
                     <div className="flex-1 space-y-6">
                         <h1 className="text-4xl md:text-5xl font-serif italic font-normal tracking-wide flex items-center gap-2 flex-wrap" style={{ color: 'rgba(255, 255, 255, 0.55)' }} >
