@@ -5,8 +5,9 @@ import { magazineList as mockMagazines } from '../data/mockData';
 import HTMLFlipBook from 'react-pageflip';
 import { Document, Page, pdfjs } from 'react-pdf';
 
-// IMPORT THE PDF HERE
+// ASSET IMPORTS
 import mag1Pdf from '../assets/MAG1.pdf';
+import lumosLogo from '../assets/lumos_white.png';
 
 // Initialize PDFJS Worker for robust loading performance
 pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
@@ -15,19 +16,19 @@ pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.vers
 const SECTIONS_DATA = [
     {
         title: 'CAMPUS LIFE',
-        description: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Modi laborum totam esse at hic illo nostrum repellendus quaerat dolores inventore voluptatem veritatis, laboriosam odio magni distinctio nisi sit. Illo, quisquam.',
+        description: "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Aliquid ad sit illo explicabo? Dolore nisi minus cumque assumenda iusto aut eum corporis numquam adipisci, pariatur, aspernatur maiores, mollitia molestiae quam.",
     },
     {
         title: 'STUDENT HQ',
-        description: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Modi laborum totam esse at hic illo nostrum repellendus quaerat dolores inventore voluptatem veritatis, laboriosam odio magni distinctio nisi sit. Illo, quisquam.',
+        description: "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Aliquid ad sit illo explicabo? Dolore nisi minus cumque assumenda iusto aut eum corporis numquam adipisci, pariatur, aspernatur maiores, mollitia molestiae quam.",
     },
     {
         title: 'CAREER',
-        description: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Modi laborum totam esse at hic illo nostrum repellendus quaerat dolores inventore voluptatem veritatis, laboriosam odio magni distinctio nisi sit. Illo, quisquam.',
+        description: "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Aliquid ad sit illo explicabo? Dolore nisi minus cumque assumenda iusto aut eum corporis numquam adipisci, pariatur, aspernatur maiores, mollitia molestiae quam.",
     },
     {
         title: 'XPLORE',
-        description: 'Lorem ipsum dolor sit amet consectetur adipisicing elit. Modi laborum totam esse at hic illo nostrum repellendus quaerat dolores inventore voluptatem veritatis, laboriosam odio magni distinctio nisi sit. Illo, quisquam.',
+        description: "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Aliquid ad sit illo explicabo? Dolore nisi minus cumque assumenda iusto aut eum corporis numquam adipisci, pariatur, aspernatur maiores, mollitia molestiae quam.",
     },
 ];
 
@@ -43,7 +44,6 @@ const SectionPage = React.forwardRef(({ section, index, ...props }, ref) => (
             overflow: 'hidden'
         }}
     >
-        {/* Inner wrapper container matches image_eb8f61.png with a horizontal gradient orientation */}
         <div style={{
             width: '100%',
             height: '100%',
@@ -575,10 +575,9 @@ const Magazine = () => {
                         <div className="absolute inset-0 border border-white/10 rounded-3xl z-10 pointer-events-none"></div>
 
                         <div className="relative z-20 grid grid-cols-1 md:grid-cols-2 gap-14">
+                            {/* Left Column: Context Text & CTA */}
                             <div className="flex flex-col justify-between items-start text-left">
-                                <div>
-                                    <h2 className="text-4xl font-light tracking-[0.25em] font-serif mb-2 text-white uppercase drop-shadow-lg">LUMOS</h2>
-                                    <div className="h-[1px] w-16 bg-white/50 mb-5"></div>
+                                <div className="pt-2">
                                     <p className="text-[10px] text-white/70 font-semibold uppercase tracking-[0.3em] mb-5">Chennai Institute of Technology</p>
                                     <p className="text-sm text-gray-300 font-light leading-relaxed max-w-md opacity-90">
                                         Lorem ipsum dolor sit amet consectetur adipisicing elit. Nesciunt animi, quisquam rem officiis officia est odio praesentium laborum reprehenderit voluptate at. Modi maiores autem eaque possimus, quod sed reiciendis praesentium.
@@ -589,15 +588,13 @@ const Magazine = () => {
                                 </button>
                             </div>
 
-                            <div className="flex flex-col justify-between items-start text-left border-t md:border-t-0 md:border-l border-white/10 pt-10 md:pt-0 md:pl-14">
-                                <div className="w-full">
-                                    <h2 className="text-4xl font-light tracking-[0.25em] font-serif mb-2 text-white uppercase drop-shadow-lg">SECTIONS</h2>
-                                    <div className="h-[1px] w-16 bg-white/50 mb-5"></div>
-                                    <p className="text-[10px] text-white/70 font-semibold uppercase tracking-[0.3em] mb-5">The Creative Hub</p>
-                                    <div className="w-full py-10 flex items-center justify-center bg-white/5 rounded-2xl border border-white/5 backdrop-blur-sm mt-4">
-                                        <span className="text-2xl font-serif text-white/40 tracking-[0.3em] font-light uppercase">Logo Here</span>
-                                    </div>
-                                </div>
+                            {/* Right Column: Centered Lumos Logo Image */}
+                            <div className="flex items-center justify-center border-t md:border-t-0 md:border-l border-white/10 pt-10 md:pt-0 md:pl-14 w-full min-h-[220px]">
+                                <img 
+                                    src={lumosLogo} 
+                                    alt="Lumos Logo" 
+                                    className="w-full max-w-[280px] md:max-w-[340px] h-auto object-contain opacity-90 transition-all duration-500 group-hover:opacity-100 group-hover:scale-[1.02] filter drop-shadow-[0_0_35px_rgba(255,255,255,0.12)]"
+                                />
                             </div>
                         </div>
                     </div>
@@ -611,7 +608,6 @@ const Magazine = () => {
                     </div>
 
                     {/* 3. FLIPBOOK-ANIMATED SECTIONS CONTAINER */}
-                    {/* CHANGED: Adjusted mb-32 to mb-24 to balance layout spacing uniformly */}
                     <div className="w-full flex flex-col items-center mb-24">
                         <div className="w-full flex justify-center items-center py-4 relative">
                             <button
