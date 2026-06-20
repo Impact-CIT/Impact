@@ -575,7 +575,7 @@ const Events = () => {
                 style={{ zIndex: 20 }}
               >
                 <div className="w-full h-full rounded-xl overflow-hidden shadow-inner">
-                  <img src={img2} alt="Cover Preview" className="w-full h-full object-cover" />
+                  <img src={img1} alt="Cover Preview" className="w-full h-full object-cover" />
                 </div>
               </div>
 
