@@ -14,7 +14,7 @@ function App() {
         <Router>
             <div className="min-h-screen bg-bg-dark text-text-main flex flex-col">
                 <Navbar />
-                <main className="flex-grow container mx-auto">
+                <main className="flex-grow container mx-auto px-4 py-8">
                     <Routes>
                         <Route path="/" element={<Home />} />
                         <Route path="/podcasts" element={<Podcasts />} />
