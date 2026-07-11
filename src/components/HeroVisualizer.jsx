@@ -11,6 +11,7 @@ const generateBarConfigs = () =>
         delay: Math.random() * 1500,                // stagger startup by 0–1.5s
     }));
 
+
 const HeroVisualizer = () => {
     const containerRef = useRef(null);
     const barConfigs = useMemo(generateBarConfigs, []);

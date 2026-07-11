@@ -220,7 +220,8 @@ const Podcasts = () => {
                                 rel="noopener noreferrer"
                                 className="flex flex-col group transition-all duration-300 hover:-translate-y-2 block"
                                 style={{
-                                    backgroundColor: '#1E1772',
+                                    backgroundColor: 'rgba(99, 91, 190, 0.35)',
+                                    backdropFilter: 'blur(16px)',
                                     border: '1px solid rgba(255, 255, 255, 0.12)',
                                     borderRadius: '16px',
                                     overflow: 'hidden',
