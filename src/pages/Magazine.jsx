@@ -9,24 +9,9 @@ import { Document, Page, pdfjs } from 'react-pdf';
 import mag1Pdf from '../assets/MAG1.pdf';
 import lumosLogo from '../assets/lumos_white.png';
 
-// Initialize PDFJS Worker for robust loading performance
+// Initialize PDFJS Worker
 pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
-/* ------------------------------------------------------------------
-   TYPEFACES
-   - Display  : 'Bricolage Grotesque' -> a bold, slightly quirky
-                grotesque with real character in its curves - used
-                for headlines / nav / labels. Swapped in to replace
-                the flatter, more generic weight that was here before.
-   - Editorial: 'Fraunces'            -> a warm, high-contrast display
-                serif (variable optical size) used for accent titles &
-                numerals - closer to the BUILD Amsterdam-style serif
-                than a plain italic.
-   Also houses the keyframe / utility library that powers every
-   animation on this page: scroll-reveal, marquee, floating icons,
-   shine sweep, cursor-follow spotlight, custom cursor and modal
-   transitions.
-------------------------------------------------------------------- */
 const FontLoader = () => (
     <>
         <link
@@ -56,6 +41,16 @@ const FontLoader = () => (
                 50%      { transform: translateY(-7px); }
             }
             .float-icon { animation: floaty 4.5s ease-in-out infinite; }
+            
+            /* Hero card lively animation */
+            .hero-float { animation: floaty 8s ease-in-out infinite; }
+
+            /* Lumos Logo lively animation */
+            @keyframes logoFloat {
+                0%, 100% { transform: translateY(0) rotate(0deg); }
+                50%      { transform: translateY(-8px) rotate(-5deg); }
+            }
+            .logo-float { animation: logoFloat 5s ease-in-out infinite; }
 
             .shine { position: relative; overflow: hidden; }
             .shine::after {
@@ -70,15 +65,11 @@ const FontLoader = () => (
             .shine:hover::after { left: 130%; }
 
             @keyframes pulseGlow {
-                0%, 100% { opacity: 0.5; }
-                50%      { opacity: 1; }
+                0%, 100% { opacity: 0.5; box-shadow: 0 0 0 0 rgba(255,255,255,0); }
+                50%      { opacity: 1; box-shadow: 0 0 12px 2px rgba(255,255,255,0.4); }
             }
             .pulse-dot { animation: pulseGlow 2.2s ease-in-out infinite; }
 
-            /* ---- Cursor-tracking spotlight, used on the hero card and
-                     the Explore panels. Each element sets --mx / --my on
-                     mousemove, this pseudo-element paints a soft radial
-                     highlight right under the cursor. ---- */
             .spotlight { position: relative; }
             .spotlight::after {
                 content: '';
@@ -92,7 +83,7 @@ const FontLoader = () => (
             .spotlight:hover::after,
             .spotlight:focus-within::after { opacity: 1; }
 
-            /* ---- Modal transitions shared by the magazine preview ---- */
+            /* Modal transitions */
             @keyframes modalBackdropIn { from { opacity: 0; } to { opacity: 1; } }
             .modal-backdrop-in { animation: modalBackdropIn 0.35s ease forwards; }
 
@@ -107,21 +98,108 @@ const FontLoader = () => (
                 outline-offset: 4px;
             }
 
+            /* --- ENHANCEMENT: Background Grid & Parallax Orbs --- */
+            @keyframes gridPan {
+                0% { background-position: 0 0; }
+                100% { background-position: 50px 50px; }
+            }
+            .bg-grid {
+                background-image: linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+                                  linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+                background-size: 50px 50px;
+                animation: gridPan 18s linear infinite;
+            }
+            .parallax-orb {
+                transition: transform 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+                will-change: transform;
+            }
+
+            /* --- ENHANCEMENT: Hero Card Aurora --- */
+            @keyframes auroraMove {
+                0% { transform: translate(-10%, -10%) rotate(0deg); }
+                50% { transform: translate(10%, 10%) rotate(180deg); }
+                100% { transform: translate(-10%, -10%) rotate(360deg); }
+            }
+            .aurora-bg {
+                background: conic-gradient(from 0deg, rgba(124,58,237,0.08), rgba(79,70,229,0.08), rgba(147,51,234,0.08), rgba(124,58,237,0.08));
+                filter: blur(60px);
+                animation: auroraMove 25s linear infinite;
+            }
+
+            /* --- ENHANCEMENT: Explore Sections Sweeping Light --- */
+            @keyframes panelSweep {
+                0% { transform: translateX(-100%); }
+                100% { transform: translateX(100%); }
+            }
+            .panel-sweep {
+                position: absolute;
+                top: 0; left: 0; width: 100%; height: 100%;
+                background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.04) 50%, transparent 60%);
+                pointer-events: none;
+                opacity: 0;
+                transition: opacity 0.5s;
+            }
+            .is-active .panel-sweep {
+                opacity: 1;
+                animation: panelSweep 4s ease-in-out infinite;
+            }
+
+            /* --- ENHANCEMENT: Cover Breathing Animation --- */
+            @keyframes coverBreathe {
+                0%, 100% { transform: scale(1.0); }
+                50%      { transform: scale(1.03); }
+            }
+            .cover-img {
+                animation: coverBreathe 6s ease-in-out infinite;
+                transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), filter 0.5s ease;
+            }
+            .group:hover .cover-img,
+            .group\/img:hover .cover-img {
+                animation-play-state: paused;
+                transform: scale(1.08);
+            }
+
+            /* Modal specific scrollbars */
+            .preview-scroll::-webkit-scrollbar { height: 4px; width: 4px; }
+            .preview-scroll::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); border-radius: 2px; }
+            .preview-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 2px; }
+            .preview-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.35); }
+            .preview-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent; }
+
+            /* Modal entrance for tags and thumbs */
+            @keyframes tagSlideIn {
+                from { opacity: 0; transform: translateY(12px); }
+                to   { opacity: 1; transform: translateY(0); }
+            }
+            .tag-slide-in { animation: tagSlideIn 0.5s cubic-bezier(0.16,1,0.3,1) forwards; opacity: 0; }
+
+            @keyframes thumbSlideIn {
+                from { opacity: 0; transform: translateY(10px) scale(0.95); }
+                to   { opacity: 1; transform: translateY(0) scale(1); }
+            }
+            .thumb-slide-in { animation: thumbSlideIn 0.4s cubic-bezier(0.16,1,0.3,1) forwards; }
+
+            @keyframes coverFloat {
+                0%, 100% { transform: translateY(0); }
+                50%      { transform: translateY(-10px); }
+            }
+            .cover-float { animation: coverFloat 5s ease-in-out infinite; }
+
             @media (prefers-reduced-motion: reduce) {
                 .reveal, .float-icon, .marquee-track, .pulse-dot,
-                .modal-backdrop-in, .modal-card-in {
+                .modal-backdrop-in, .modal-card-in, .bg-grid,
+                .aurora-bg, .panel-sweep, .cover-img,
+                .cover-float, .tag-slide-in, .thumb-slide-in, .hero-float, .logo-float {
                     animation: none !important;
                 }
                 .reveal { opacity: 1 !important; }
+                .tag-slide-in, .thumb-slide-in { opacity: 1 !important; }
+                .parallax-orb { transform: none !important; }
             }
         `}</style>
     </>
 );
 
-/* ------------------------------------------------------------------
-   useReveal / Reveal
-   Lightweight IntersectionObserver-driven scroll reveal - no deps.
-------------------------------------------------------------------- */
 function useReveal(threshold = 0.15) {
     const ref = useRef(null);
     const [inView, setInView] = useState(false);
@@ -159,12 +237,8 @@ const Reveal = ({ children, delay = 0, className = '', as: Tag = 'div', ...props
     );
 };
 
-/* ------------------------------------------------------------------
-   TiltCard
-   Subtle cursor-driven 3D tilt for magazine covers - pure imperative
-   DOM writes on mousemove, so no re-renders / no dependencies.
-------------------------------------------------------------------- */
-const TiltCard = ({ children, className = '', style = {}, ...props }) => {
+// Updated TiltCard to properly handle external onMouseLeave events and include all transitions
+const TiltCard = ({ children, className = '', style = {}, onMouseLeave, tiltScale = 1.05, ...props }) => {
     const ref = useRef(null);
 
     const handleMove = (e) => {
@@ -173,11 +247,12 @@ const TiltCard = ({ children, className = '', style = {}, ...props }) => {
         const rect = el.getBoundingClientRect();
         const px = (e.clientX - rect.left) / rect.width - 0.5;
         const py = (e.clientY - rect.top) / rect.height - 0.5;
-        el.style.transform = `perspective(1200px) rotateY(${px * 10}deg) rotateX(${-py * 10}deg) translateY(-6px) scale(1.02)`;
+        el.style.transform = `perspective(1200px) rotateY(${px * 10}deg) rotateX(${-py * 10}deg) translateY(-6px) scale(${tiltScale})`;
     };
 
-    const handleLeave = () => {
+    const handleLeave = (e) => {
         if (ref.current) ref.current.style.transform = '';
+        if (onMouseLeave) onMouseLeave(e);
     };
 
     return (
@@ -186,7 +261,11 @@ const TiltCard = ({ children, className = '', style = {}, ...props }) => {
             onMouseMove={handleMove}
             onMouseLeave={handleLeave}
             className={className}
-            style={{ transition: 'transform 0.5s cubic-bezier(0.16,1,0.3,1)', transformStyle: 'preserve-3d', ...style }}
+            style={{ 
+                transition: 'transform 0.5s cubic-bezier(0.16,1,0.3,1), opacity 0.5s ease, filter 0.5s ease, box-shadow 0.5s ease', 
+                transformStyle: 'preserve-3d', 
+                ...style 
+            }}
             {...props}
         >
             {children}
@@ -194,12 +273,6 @@ const TiltCard = ({ children, className = '', style = {}, ...props }) => {
     );
 };
 
-/* ------------------------------------------------------------------
-   Magnetic
-   Wraps a button/link and gently pulls it toward the cursor while
-   hovered, snapping back on leave. Used on primary CTAs so they feel
-   alive rather than static.
-------------------------------------------------------------------- */
 const Magnetic = ({ children, strength = 16, className = '', ...props }) => {
     const ref = useRef(null);
 
@@ -230,10 +303,6 @@ const Magnetic = ({ children, strength = 16, className = '', ...props }) => {
     );
 };
 
-/* ------------------------------------------------------------------
-   Shared spotlight handler - writes cursor position into CSS vars
-   consumed by the .spotlight class above.
-------------------------------------------------------------------- */
 const handleSpotlight = (e) => {
     const el = e.currentTarget;
     const rect = el.getBoundingClientRect();
@@ -241,16 +310,16 @@ const handleSpotlight = (e) => {
     el.style.setProperty('--my', `${e.clientY - rect.top}px`);
 };
 
-/* ------------------------------------------------------------------
-   EXPLORE SECTIONS DATA
-   Feeds the interactive expanding-panel gallery below.
-------------------------------------------------------------------- */
+// Sample images for the Explore Sections grid (Changed to 5 images)
+const generateImages = (seed) => Array.from({ length: 5 }, (_, i) => `https://picsum.photos/seed/${seed}${i+1}/400/300`);
+
 const SECTIONS_DATA = [
     {
         title: 'Campus Life',
         tag: 'Culture',
         description: 'Everyday moments, traditions and the small stories that quietly define life on campus.',
         gradient: 'from-[#241a52] to-[#0a0714]',
+        images: generateImages('campus'),
         icon: (
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 11h.01M15 11h.01M9 15h.01M15 15h.01" strokeLinecap="round" strokeLinejoin="round" />
@@ -262,6 +331,7 @@ const SECTIONS_DATA = [
         tag: 'Community',
         description: 'Clubs, councils and the people quietly driving initiatives from the ground up.',
         gradient: 'from-[#0d2a3c] to-[#0a0714]',
+        images: generateImages('student'),
         icon: (
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" strokeLinecap="round" strokeLinejoin="round" />
@@ -275,6 +345,7 @@ const SECTIONS_DATA = [
         tag: 'Growth',
         description: 'Placement wins, internship diaries and honest advice from seniors who made it.',
         gradient: 'from-[#3a2a10] to-[#0a0714]',
+        images: generateImages('career'),
         icon: (
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
@@ -287,6 +358,7 @@ const SECTIONS_DATA = [
         tag: 'Discover',
         description: 'Hackathons, research and the small experiments happening across every department.',
         gradient: 'from-[#3a1030] to-[#0a0714]',
+        images: generateImages('xplore'),
         icon: (
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <circle cx="12" cy="12" r="10" />
@@ -296,7 +368,6 @@ const SECTIONS_DATA = [
     },
 ];
 
-// Forward-ref page component for the PDF flipbook
 const PdfPage = React.forwardRef(({ pageNumber, width, ...props }, ref) => (
     <div
         ref={ref}
@@ -320,32 +391,59 @@ const PdfPage = React.forwardRef(({ pageNumber, width, ...props }, ref) => (
 ));
 PdfPage.displayName = 'PdfPage';
 
+const getMagazineSummary = (mag) => {
+    if (mag.summary) return mag.summary;
+    const title = mag.title || 'this edition';
+    const issue = mag.issue || 'this issue';
+    return `Step inside ${title} — ${issue}'s flagship collection of student journalism, striking visual spreads, and untold campus narratives. Long-form features, design experiments, and voices you won't find anywhere else, all laid out by the student team.`;
+};
+
+const getMagazineTags = (mag) => {
+    if (mag.tags) return mag.tags;
+    const tags = ['#LUMOS', '#CIT'];
+    if (mag.issue) {
+        const issueTag = mag.issue.replace(/\s+/g, '').toUpperCase().slice(0, 12);
+        tags.push(`#${issueTag}`);
+    }
+    if (mag.title) {
+        const firstWord = mag.title.split(/\s+/)[0].toUpperCase().slice(0, 10);
+        tags.push(`#${firstWord}`);
+    }
+    tags.push('#STUDENTMADE');
+    return tags.slice(0, 4);
+};
+
+const getPreviewList = (allMags, currentMag) => {
+    if (!allMags || allMags.length <= 1) return allMags || [];
+    const idx = allMags.findIndex(m => m.id === currentMag.id);
+    if (idx === -1) return allMags;
+    
+    const start = Math.max(0, idx - 2);
+    const end = Math.min(allMags.length, idx + 3);
+    return allMags.slice(start, end);
+};
 
 const Magazine = () => {
     const [magazines, setMagazines] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    // Reader UI State
     const [selectedMagazine, setSelectedMagazine] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPageCount, setTotalPageCount] = useState(48);
     const [zoomLevel, setZoomLevel] = useState(100);
     const [viewMode, setViewMode] = useState('double');
 
-    // Preview UI State - the "tap a cover, see a preview card, then choose
-    // to read" step that sits in front of the full-screen reader.
     const [previewMagazine, setPreviewMagazine] = useState(null);
-
-    // Explore section - which panel is currently expanded
     const [activeSection, setActiveSection] = useState(0);
+    const [hoveredImg, setHoveredImg] = useState({ sec: null, img: null });
+    const [activeGrid, setActiveGrid] = useState(null);
+    
+    // Global mouse position for background spotlight
+    const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
 
-    // Component Instance Refs
     const flipBookRef = useRef(null);
-
-    // Dynamic page width for PDF based on screen size
     const [pdfPageWidth, setPdfPageWidth] = useState(540);
 
-    // Calculate PDF page width on mount and resize
     useEffect(() => {
         const updateWidth = () => {
             const screenW = window.innerWidth;
@@ -360,48 +458,41 @@ const Magazine = () => {
         return () => window.removeEventListener('resize', updateWidth);
     }, []);
 
-    const onDocumentLoadSuccess = ({ numPages }) => {
-        setTotalPageCount(numPages);
-    };
+    useEffect(() => {
+        const handleGlobalMouseMove = (e) => {
+            setMousePos({ x: e.clientX, y: e.clientY });
+            const x = (e.clientX / window.innerWidth - 0.5) * 30;
+            const y = (e.clientY / window.innerHeight - 0.5) * 30;
+            const orbs = document.querySelectorAll('.parallax-orb');
+            orbs.forEach((orb, i) => {
+                const depth = (i + 1) * 0.4;
+                orb.style.transform = `translate(${x * depth}px, ${y * depth}px)`;
+            });
+        };
+        window.addEventListener('mousemove', handleGlobalMouseMove);
+        return () => window.removeEventListener('mousemove', handleGlobalMouseMove);
+    }, []);
 
-    const onPageFlip = (e) => {
-        setCurrentPage(e.data + 1);
-    };
+    const onDocumentLoadSuccess = ({ numPages }) => setTotalPageCount(numPages);
+    const onPageFlip = (e) => setCurrentPage(e.data + 1);
 
-    const handleNextPage = () => {
-        if (flipBookRef.current) {
-            flipBookRef.current.pageFlip().flipNext();
-        }
-    };
-
-    const handlePrevPage = () => {
-        if (flipBookRef.current) {
-            flipBookRef.current.pageFlip().flipPrev();
-        }
-    };
+    const handleNextPage = () => flipBookRef.current?.pageFlip().flipNext();
+    const handlePrevPage = () => flipBookRef.current?.pageFlip().flipPrev();
 
     const handleSliderChange = (e) => {
         const pageNum = parseInt(e.target.value, 10);
         setCurrentPage(pageNum);
-        if (flipBookRef.current) {
-            flipBookRef.current.pageFlip().turnToPage(pageNum - 1);
-        }
+        flipBookRef.current?.pageFlip().turnToPage(pageNum - 1);
     };
 
-    const handleCloseReader = useCallback(() => {
-        setSelectedMagazine(null);
-    }, []);
-
-    // Card click opens the preview card first - nothing is read yet.
-    const handleOpenPreview = useCallback((item) => {
+    const handleCloseReader = useCallback(() => setSelectedMagazine(null), []);
+    const handleOpenPreview = useCallback((item) => setPreviewMagazine({ ...item, pdfLink: mag1Pdf }), []);
+    const handleClosePreview = useCallback(() => setPreviewMagazine(null), []);
+    
+    const handleSelectPreviewEdition = useCallback((item) => {
         setPreviewMagazine({ ...item, pdfLink: mag1Pdf });
     }, []);
 
-    const handleClosePreview = useCallback(() => {
-        setPreviewMagazine(null);
-    }, []);
-
-    // Only clicking "Read Issue" inside the preview opens the real reader.
     const handleOpenReader = useCallback(() => {
         if (!previewMagazine) return;
         setSelectedMagazine(previewMagazine);
@@ -444,17 +535,11 @@ const Magazine = () => {
         fetchMagazines();
     }, []);
 
-    // Prevent body scroll when the reader or the preview card is open
     useEffect(() => {
-        if (selectedMagazine || previewMagazine) {
-            document.body.style.overflow = 'hidden';
-        } else {
-            document.body.style.overflow = '';
-        }
+        document.body.style.overflow = (selectedMagazine || previewMagazine) ? 'hidden' : '';
         return () => { document.body.style.overflow = ''; };
     }, [selectedMagazine, previewMagazine]);
 
-    // Escape closes the preview card (the reader has its own close button)
     useEffect(() => {
         if (!previewMagazine) return undefined;
         const handleKey = (e) => {
@@ -472,102 +557,37 @@ const Magazine = () => {
         );
     }
 
-    // --- FULL-SCREEN MAGAZINE VIEWER rendered via Portal ---
     const readerPortal = selectedMagazine ? createPortal(
         <div
             style={{
-                position: 'fixed',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                zIndex: 99999,
-                display: 'flex',
-                flexDirection: 'column',
-                background: '#05050b',
-                color: 'white',
-                userSelect: 'none',
-                overflow: 'hidden',
-                fontFamily: 'system-ui, -apple-system, sans-serif',
+                position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999,
+                display: 'flex', flexDirection: 'column', background: '#05050b', color: 'white',
+                userSelect: 'none', overflow: 'hidden', fontFamily: 'system-ui, -apple-system, sans-serif',
             }}
         >
-            {/* Upper Viewport Layout: Presentation Stage */}
-            <div style={{
-                width: '100%',
-                flex: 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                position: 'relative',
-                background: '#07070e',
-                overflow: 'auto',
-            }}>
-                {/* Floating Close Button */}
+            <div style={{ width: '100%', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', background: '#07070e', overflow: 'auto' }}>
                 <button
                     onClick={handleCloseReader}
                     style={{
-                        position: 'absolute',
-                        top: '24px',
-                        left: '24px',
-                        background: 'rgba(255,255,255,0.05)',
-                        backdropFilter: 'blur(12px)',
-                        color: '#d1d5db',
-                        padding: '10px 20px',
-                        borderRadius: '9999px',
-                        border: '1px solid rgba(255,255,255,0.1)',
-                        fontSize: '11px',
-                        letterSpacing: '0.2em',
-                        textTransform: 'uppercase',
-                        fontWeight: 500,
-                        cursor: 'pointer',
-                        zIndex: 50,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                        transition: 'all 0.3s',
+                        position: 'absolute', top: '24px', left: '24px',
+                        background: 'rgba(255,255,255,0.05)', backdropFilter: 'blur(12px)',
+                        color: '#d1d5db', padding: '10px 20px', borderRadius: '9999px',
+                        border: '1px solid rgba(255,255,255,0.1)', fontSize: '11px',
+                        letterSpacing: '0.2em', textTransform: 'uppercase', fontWeight: 500,
+                        cursor: 'pointer', zIndex: 50, display: 'flex', alignItems: 'center',
+                        gap: '8px', transition: 'all 0.3s',
                     }}
-                    onMouseEnter={(e) => {
-                        e.target.style.background = 'rgba(255,255,255,0.15)';
-                        e.target.style.color = '#ffffff';
-                    }}
-                    onMouseLeave={(e) => {
-                        e.target.style.background = 'rgba(255,255,255,0.05)';
-                        e.target.style.color = '#d1d5db';
-                    }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.15)'; e.currentTarget.style.color = '#ffffff'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.color = '#d1d5db'; }}
                 >
                     <span style={{ fontSize: '18px', lineHeight: 1 }}>&times;</span> Close Reader
                 </button>
 
-                {/* Ambient Glow */}
-                <div style={{
-                    position: 'absolute',
-                    inset: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    pointerEvents: 'none',
-                }}>
-                    <div style={{
-                        width: '70%',
-                        height: '70%',
-                        background: '#9333ea',
-                        opacity: 0.03,
-                        filter: 'blur(150px)',
-                        borderRadius: '50%',
-                    }} />
+                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+                    <div style={{ width: '70%', height: '70%', background: '#9333ea', opacity: 0.03, filter: 'blur(150px)', borderRadius: '50%' }} />
                 </div>
 
-                <div
-                    style={{
-                        width: '100%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        transition: 'transform 0.3s ease-out',
-                        zIndex: 10,
-                        transform: `scale(${zoomLevel / 100})`,
-                    }}
-                >
+                <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'transform 0.3s ease-out', zIndex: 10, transform: `scale(${zoomLevel / 100})` }}>
                     <Document
                         file={selectedMagazine.pdfLink}
                         onLoadSuccess={onDocumentLoadSuccess}
@@ -603,140 +623,43 @@ const Magazine = () => {
                 </div>
             </div>
 
-            {/* --- BOTTOM TOOLBAR DOCK CONTROLS --- */}
-            <div style={{
-                width: '100%',
-                height: '64px',
-                background: '#0a0a0c',
-                borderTop: '1px solid rgba(255,255,255,0.05)',
-                padding: '0 32px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                fontSize: '12px',
-                userSelect: 'none',
-                zIndex: 20,
-                flexShrink: 0,
-            }}>
-                {/* Left Panel Status */}
-                <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    color: 'rgba(255,255,255,0.6)',
-                    letterSpacing: '0.15em',
-                    fontFamily: 'serif',
-                    fontSize: '13px',
-                    minWidth: '140px',
-                    textTransform: 'uppercase',
-                }}>
+            <div style={{ width: '100%', height: '64px', background: '#0a0a0c', borderTop: '1px solid rgba(255,255,255,0.05)', padding: '0 32px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px', userSelect: 'none', zIndex: 20, flexShrink: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', color: 'rgba(255,255,255,0.6)', letterSpacing: '0.15em', fontFamily: 'serif', fontSize: '13px', minWidth: '140px', textTransform: 'uppercase' }}>
                     Page <span style={{ marginLeft: '8px', color: 'white', fontFamily: 'system-ui', letterSpacing: 'normal' }}>({currentPage} / {totalPageCount})</span>
                 </div>
-
-                {/* Center Timeline */}
                 <div style={{ flex: 1, maxWidth: '42rem', padding: '0 32px', display: 'flex', alignItems: 'center', position: 'relative' }}>
                     <input
-                        type="range"
-                        min="1"
-                        max={totalPageCount}
-                        value={currentPage}
-                        step={1}
+                        type="range" min="1" max={totalPageCount} value={currentPage} step="1"
                         onChange={handleSliderChange}
-                        style={{
-                            width: '100%',
-                            height: '4px',
-                            borderRadius: '8px',
-                            appearance: 'none',
-                            cursor: 'pointer',
-                            outline: 'none',
-                            background: `linear-gradient(to right, #ffffff 0%, #ffffff ${((currentPage - 1) / (totalPageCount - 1)) * 100}%, #222222 ${((currentPage - 1) / (totalPageCount - 1)) * 100}%, #222222 100%)`,
-                        }}
+                        style={{ width: '100%', height: '4px', borderRadius: '8px', appearance: 'none', cursor: 'pointer', outline: 'none', background: `linear-gradient(to right, #ffffff 0%, #ffffff ${((currentPage - 1) / (totalPageCount - 1)) * 100}%, #222222 ${((currentPage - 1) / (totalPageCount - 1)) * 100}%, #222222 100%)` }}
                     />
                     <style>{`
-                        input[type=range]::-webkit-slider-thumb {
-                            -webkit-appearance: none;
-                            height: 14px;
-                            width: 14px;
-                            border-radius: 50%;
-                            background: #ffffff;
-                            cursor: pointer;
-                            box-shadow: 0 0 10px rgba(255,255,255,0.3);
-                            transition: transform 0.2s;
-                        }
-                        input[type=range]:hover::-webkit-slider-thumb {
-                            transform: scale(1.3);
-                            box-shadow: 0 0 12px rgba(255,255,255,0.6);
-                        }
+                        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 14px; width: 14px; border-radius: '50%'; background: '#ffffff'; cursor: 'pointer'; box-shadow: '0 0 10px rgba(255,255,255,0.3)'; transition: 'transform 0.2s'; }
+                        input[type=range]:hover::-webkit-slider-thumb { transform: 'scale(1.3)'; box-shadow: '0 0 12px rgba(255,255,255,0.6)'; }
                     `}</style>
                 </div>
-
-                {/* Right Panel Control Groups */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '32px' }}>
-                    {/* Step Arrows */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '16px', color: 'white' }}>
-                        <button
-                            onClick={handlePrevPage}
-                            disabled={currentPage === 1}
-                            style={{
-                                background: 'none', border: 'none', color: 'inherit',
-                                fontSize: '14px', padding: '4px', cursor: 'pointer',
-                                opacity: currentPage === 1 ? 0.2 : 1,
-                                transition: 'opacity 0.3s',
-                            }}
-                        >
-                            &#9664;
-                        </button>
-                        <button
-                            onClick={handleNextPage}
-                            disabled={currentPage >= totalPageCount}
-                            style={{
-                                background: 'none', border: 'none', color: 'inherit',
-                                fontSize: '14px', padding: '4px', cursor: 'pointer',
-                                opacity: currentPage >= totalPageCount ? 0.2 : 1,
-                                transition: 'opacity 0.3s',
-                            }}
-                        >
-                            &#9654;
-                        </button>
+                        <button onClick={handlePrevPage} disabled={currentPage === 1} style={{ background: 'none', border: 'none', color: 'inherit', fontSize: '14px', padding: '4px', cursor: 'pointer', opacity: currentPage === 1 ? 0.2 : 1, transition: 'opacity 0.3s' }}>&#9664;</button>
+                        <button onClick={handleNextPage} disabled={currentPage >= totalPageCount} style={{ background: 'none', border: 'none', color: 'inherit', fontSize: '14px', padding: '4px', cursor: 'pointer', opacity: currentPage >= totalPageCount ? 0.2 : 1, transition: 'opacity 0.3s' }}>&#9654;</button>
                     </div>
-
-                    {/* View Mode Toggles */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '16px', borderLeft: '1px solid rgba(255,255,255,0.1)', paddingLeft: '24px', height: '24px' }}>
-                        <button
-                            onClick={() => setViewMode('single')}
-                            style={{ padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', background: 'none', border: 'none', opacity: viewMode === 'single' ? 1 : 0.3, transition: 'all 0.3s' }}
-                            title="Single Page View"
-                        >
+                        <button onClick={() => setViewMode('single')} style={{ padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', background: 'none', border: 'none', opacity: viewMode === 'single' ? 1 : 0.3, transition: 'all 0.3s' }} title="Single Page View">
                             <div style={{ width: '12px', height: '22px', border: '2px solid white', borderRadius: '2px' }} />
                         </button>
-                        <button
-                            onClick={() => setViewMode('double')}
-                            style={{ padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', background: 'none', border: 'none', opacity: viewMode === 'double' ? 1 : 0.3, transition: 'all 0.3s' }}
-                            title="Double Page Spread View"
-                        >
+                        <button onClick={() => setViewMode('double')} style={{ padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', background: 'none', border: 'none', opacity: viewMode === 'double' ? 1 : 0.3, transition: 'all 0.3s' }} title="Double Page Spread View">
                             <div style={{ display: 'flex', gap: '2px' }}>
                                 <div style={{ width: '9px', height: '22px', border: '2px solid white', borderRadius: '2px' }} />
                                 <div style={{ width: '9px', height: '22px', border: '2px solid white', borderRadius: '2px' }} />
                             </div>
                         </button>
                     </div>
-
-                    {/* Scaling Triggers */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '16px', borderLeft: '1px solid rgba(255,255,255,0.1)', paddingLeft: '24px', height: '24px' }}>
-                        <button
-                            onClick={() => setZoomLevel(z => Math.max(60, z - 10))}
-                            style={{ position: 'relative', width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.6, cursor: 'pointer', background: 'none', border: 'none', color: 'white', transition: 'all 0.3s' }}
-                        >
-                            <div style={{ width: '18px', height: '18px', border: '2px solid white', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', fontWeight: 'bold', paddingBottom: '2px' }}>
-                                -
-                            </div>
+                        <button onClick={() => setZoomLevel(z => Math.max(60, z - 10))} style={{ width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.6, cursor: 'pointer', background: 'none', border: 'none', color: 'white', transition: 'all 0.3s' }}>
+                            <div style={{ width: '18px', height: '18px', border: '2px solid white', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', fontWeight: 'bold', paddingBottom: '2px' }}>-</div>
                         </button>
-                        <button
-                            onClick={() => setZoomLevel(z => Math.min(140, z + 10))}
-                            style={{ position: 'relative', width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.6, cursor: 'pointer', background: 'none', border: 'none', color: 'white', transition: 'all 0.3s' }}
-                        >
-                            <div style={{ width: '18px', height: '18px', border: '2px solid white', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', fontWeight: 'bold', paddingBottom: '1px' }}>
-                                +
-                            </div>
+                        <button onClick={() => setZoomLevel(z => Math.min(140, z + 10))} style={{ width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.6, cursor: 'pointer', background: 'none', border: 'none', color: 'white', transition: 'all 0.3s' }}>
+                            <div style={{ width: '18px', height: '18px', border: '2px solid white', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', fontWeight: 'bold', paddingBottom: '1px' }}>+</div>
                         </button>
                     </div>
                 </div>
@@ -745,91 +668,149 @@ const Magazine = () => {
         document.body
     ) : null;
 
-    // --- MAGAZINE PREVIEW CARD, rendered via Portal ---
-    // Sits in front of the reader: shows the cover + issue info and only
-    // hands off to the full flipbook once "Read Issue" is pressed.
+    const previewList = previewMagazine ? getPreviewList(magazines, previewMagazine) : [];
+
     const previewPortal = previewMagazine ? createPortal(
         <div
             className="modal-backdrop-in"
             onClick={handleClosePreview}
             style={{
-                position: 'fixed',
-                inset: 0,
-                zIndex: 99998,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                background: 'rgba(5,4,11,0.82)',
-                backdropFilter: 'blur(18px)',
-                padding: '24px',
+                position: 'fixed', inset: 0, zIndex: 99998,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: 'rgba(5,4,11,0.85)', backdropFilter: 'blur(20px)', padding: '16px',
             }}
         >
             <div
                 onClick={(e) => e.stopPropagation()}
-                className="modal-card-in relative w-full max-w-3xl bg-[#0b0714] border border-white/10 rounded-[2rem] overflow-hidden shadow-[0_40px_120px_-20px_rgba(0,0,0,0.85)] flex flex-col md:flex-row"
+                className="modal-card-in relative w-full max-w-5xl bg-[#0b0714] border border-white/10 rounded-[2rem] overflow-hidden shadow-[0_40px_120px_-20px_rgba(0,0,0,0.9)] grid grid-cols-1 md:grid-cols-[1fr_1.05fr] max-h-[92vh]"
             >
                 <button
                     onClick={handleClosePreview}
                     aria-label="Close preview"
-                    className="focus-ring absolute top-5 right-5 z-20 w-10 h-10 rounded-full bg-white/5 border border-white/10 hover:bg-white/15 flex items-center justify-center text-white/70 hover:text-white transition-all duration-300"
+                    className="focus-ring absolute top-4 right-4 z-30 w-9 h-9 rounded-full bg-white/5 border border-white/10 hover:bg-white/15 flex items-center justify-center text-white/70 hover:text-white transition-all duration-300"
                 >
                     <span style={{ fontSize: '18px', lineHeight: 1 }}>&times;</span>
                 </button>
 
-                {/* Cover column */}
-                <div className="md:w-[42%] relative bg-black/40 flex items-center justify-center p-8 md:p-10">
-                    <div className="absolute inset-0 bg-gradient-to-br from-[#241a52]/40 to-transparent"></div>
-                    <TiltCard
-                        style={{ perspective: '1200px' }}
-                        className="relative w-full max-w-[240px] aspect-[3/4] rounded-xl overflow-hidden border border-white/10 shadow-[0_30px_80px_-15px_rgba(0,0,0,0.8)]"
-                    >
-                        <img
-                            src={previewMagazine.coverImage}
-                            alt={previewMagazine.issue || previewMagazine.title}
-                            className="w-full h-full object-cover"
-                        />
-                    </TiltCard>
-                </div>
+                {/* Left Column */}
+                <div className="p-7 md:p-10 lg:p-12 flex flex-col justify-between order-2 md:order-1 overflow-y-auto preview-scroll min-h-0">
+                    <div>
+                        <div className="flex items-center gap-3 mb-5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-white pulse-dot"></span>
+                            <p className="text-[10px] text-white/50 font-display font-semibold uppercase tracking-[0.35em] m-0">
+                                Special Edition
+                            </p>
+                        </div>
 
-                {/* Info column */}
-                <div className="flex-1 p-8 md:p-10 flex flex-col justify-center">
-                    <div className="flex items-center gap-3 mb-4">
-                        <span className="text-white/50 text-[11px] font-display font-semibold tracking-[0.25em] uppercase">
-                            {previewMagazine.issue || 'Print Edition'}
-                        </span>
-                        <span className="w-1 h-1 rounded-full bg-white/20"></span>
-                        <span className="text-gray-500 text-[11px] font-light tracking-wide">
-                            {previewMagazine.date || 'Jan 2026'}
-                        </span>
-                    </div>
+                        <h2 className="font-accent italic text-white text-3xl sm:text-4xl md:text-4xl lg:text-5xl leading-[0.95] mb-5 m-0">
+                            {previewMagazine.title || 'Untitled Issue'}
+                        </h2>
 
-                    <h2 className="font-accent italic text-white text-3xl md:text-4xl leading-tight mb-4">
-                        {previewMagazine.title || 'Untitled Issue'}
-                    </h2>
+                        <div className="flex items-center gap-3 mb-5">
+                            <span className="text-white/50 text-[11px] font-display font-semibold tracking-[0.2em] uppercase">
+                                {previewMagazine.issue || 'Print Edition'}
+                            </span>
+                            <span className="w-1 h-1 rounded-full bg-white/20"></span>
+                            <span className="text-gray-500 text-[11px] font-light tracking-wide">
+                                {previewMagazine.date || 'Jan 2026'}
+                            </span>
+                        </div>
 
-                    <p className="text-gray-400 font-light text-sm leading-relaxed mb-8 max-w-sm">
-                        A closer look before you dive in — student-written stories, campus features and a full visual layout, ready to read cover to cover.
-                    </p>
+                        <p className="text-gray-400 font-light text-sm leading-relaxed mb-7 max-w-md">
+                            {getMagazineSummary(previewMagazine)}
+                        </p>
 
-                    <div className="flex items-center gap-6 flex-wrap">
                         <Magnetic strength={10}>
                             <button
                                 onClick={handleOpenReader}
                                 className="focus-ring shine inline-flex items-center gap-2 text-xs text-black bg-white px-7 py-3.5 rounded-full hover:scale-105 active:scale-95 transition-all duration-300 uppercase tracking-widest font-display font-semibold"
                             >
-                                Read Issue
+                                Open Digital Flipbook
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                     <line x1="5" y1="12" x2="19" y2="12" />
                                     <polyline points="12 5 19 12 12 19" />
                                 </svg>
                             </button>
                         </Magnetic>
-                        <button
-                            onClick={handleClosePreview}
-                            className="focus-ring text-xs text-white/50 hover:text-white transition-colors duration-300 uppercase tracking-widest font-display font-semibold"
+                    </div>
+
+                    {/* Select Issue Strip - Clamped to 5 (2 before, current, 2 after) */}
+                    {previewList.length > 1 && (
+                        <div className="mt-8 md:mt-10">
+                            <div className="flex items-center justify-between mb-3">
+                                <p className="text-[10px] tracking-[0.3em] uppercase text-white/40 font-display font-semibold m-0">
+                                    Select Issue
+                                </p>
+                                <span className="text-[9px] text-white/30 tracking-[0.2em] uppercase flex items-center gap-1">
+                                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <polyline points="15 18 9 12 15 6" />
+                                    </svg>
+                                    more editions
+                                </span>
+                            </div>
+                            <div className="flex gap-3 overflow-x-auto preview-scroll pb-2 -mx-1 px-1">
+                                {previewList.map((mag, i) => {
+                                    const isSelected = mag.id === previewMagazine.id;
+                                    return (
+                                        <button
+                                            key={mag.id}
+                                            onClick={() => handleSelectPreviewEdition(mag)}
+                                            className={`thumb-slide-in relative shrink-0 w-[72px] h-[96px] rounded-lg overflow-hidden border-2 transition-all duration-400 group/thumb ${
+                                                isSelected
+                                                    ? 'border-white scale-105 shadow-[0_8px_24px_-4px_rgba(0,0,0,0.6)]'
+                                                    : 'border-white/10 opacity-50 hover:opacity-100 hover:border-white/30 hover:scale-102'
+                                            }`}
+                                            style={{ animationDelay: `${i * 60}ms` }}
+                                            aria-label={`Select ${mag.title}`}
+                                        >
+                                            <img
+                                                src={mag.coverImage}
+                                                alt={mag.issue || mag.title}
+                                                className="w-full h-full object-cover"
+                                                loading="lazy"
+                                            />
+                                            {isSelected && (
+                                                <div className="absolute inset-0 ring-2 ring-white/50 rounded-lg pointer-events-none"></div>
+                                            )}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* Right Column */}
+                <div className="relative flex flex-col items-center justify-center p-7 md:p-10 lg:p-12 order-1 md:order-2 bg-gradient-to-br from-[#1a1340]/50 via-[#0d0820]/30 to-transparent overflow-hidden min-h-[300px]">
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div className="w-72 h-72 rounded-full blur-[100px] opacity-20 transition-all duration-700" style={{ background: 'radial-gradient(circle, rgba(168,85,247,0.4), transparent 70%)' }}></div>
+                    </div>
+                    <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-15 mix-blend-overlay pointer-events-none"></div>
+
+                    <div className="relative z-10 cover-float">
+                        <TiltCard
+                            style={{ perspective: '1200px' }}
+                            className="relative w-full max-w-[260px] sm:max-w-[280px] md:max-w-[300px] aspect-[3/4] rounded-xl overflow-hidden border border-white/15 shadow-[0_35px_90px_-15px_rgba(0,0,0,0.85)]"
                         >
-                            Maybe later
-                        </button>
+                            <img
+                                src={previewMagazine.coverImage}
+                                alt={previewMagazine.issue || previewMagazine.title}
+                                className="w-full h-full object-cover"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-tr from-black/20 via-transparent to-white/[0.08] pointer-events-none"></div>
+                        </TiltCard>
+                    </div>
+
+                    <div className="absolute bottom-5 left-0 right-0 flex flex-wrap justify-center gap-2 px-6 z-10">
+                        {getMagazineTags(previewMagazine).map((tag, i) => (
+                            <span
+                                key={tag}
+                                className="tag-slide-in text-[9px] sm:text-[10px] tracking-[0.15em] uppercase text-white/40 border border-white/10 px-3 py-1.5 rounded-full backdrop-blur-sm bg-white/[0.02] font-display font-semibold whitespace-nowrap"
+                                style={{ animationDelay: `${300 + i * 80}ms` }}
+                            >
+                                {tag}
+                            </span>
+                        ))}
                     </div>
                 </div>
             </div>
@@ -837,68 +818,107 @@ const Magazine = () => {
         document.body
     ) : null;
 
-    // --- ARCHIVE LANDING GALLERY VIEW ---
+    // Pre-defined irregular styles for the image collage (Covers entire area) - Reduced to 5 items
+    const collageStyles = [
+        { top: '0%', left: '0%', width: '45%', height: '65%', transform: 'rotate(-4deg)' },
+        { top: '5%', left: '35%', width: '35%', height: '55%', transform: 'rotate(3deg)' },
+        { top: '0%', left: '65%', width: '35%', height: '50%', transform: 'rotate(-2deg)' },
+        { top: '45%', left: '5%', width: '30%', height: '55%', transform: 'rotate(5deg)' },
+        { top: '40%', left: '35%', width: '40%', height: '60%', transform: 'rotate(-3deg)' }
+    ];
+
     return (
         <>
             <FontLoader />
             {readerPortal}
             {previewPortal}
 
-            <div className="w-full min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#2a1b54] via-[#110729] to-[#070314] text-white flex flex-col font-sans selection:bg-white selection:text-black">
+            <div className="w-full min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#2a1b54] via-[#110729] to-[#070314] text-white flex flex-col font-sans selection:bg-white selection:text-black relative overflow-hidden">
 
-                {/* Ambient grain texture, consistent across the page */}
+                {/* Ambient grain texture */}
                 <div className="fixed inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-[0.06] mix-blend-overlay z-0 pointer-events-none"></div>
+                
+                {/* Dynamic Moving Grid */}
+                <div className="fixed inset-0 bg-grid opacity-[0.4] z-0 pointer-events-none"></div>
+
+                {/* Parallax Background Orbs */}
+                <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+                    <div className="parallax-orb absolute top-[8%] left-[3%] w-[420px] h-[420px] rounded-full opacity-[0.12]" style={{ background: 'radial-gradient(circle, #7c3aed, transparent 70%)', filter: 'blur(80px)' }}></div>
+                    <div className="parallax-orb absolute bottom-[15%] right-[5%] w-[380px] h-[380px] rounded-full opacity-[0.10]" style={{ background: 'radial-gradient(circle, #4f46e5, transparent 70%)', filter: 'blur(90px)' }}></div>
+                    <div className="parallax-orb absolute top-[45%] left-[40%] w-[300px] h-[300px] rounded-full opacity-[0.08]" style={{ background: 'radial-gradient(circle, #9333ea, transparent 70%)', filter: 'blur(70px)' }}></div>
+                </div>
+
+                {/* Global Mouse Spotlight Background Effect */}
+                <div 
+                    className="fixed inset-0 pointer-events-none z-0 transition-opacity duration-300"
+                    style={{
+                        background: `radial-gradient(600px circle at ${mousePos.x}px ${mousePos.y}px, rgba(124,58,237,0.06), transparent 80%)`
+                    }}
+                />
 
                 <div className="w-full max-w-6xl mx-auto px-6 pt-24 pb-24 flex flex-col items-stretch relative z-10">
 
-                    {/* 1. HERO — big bold display headline, BASIC/DEPT-style split line + accent dot */}
+                    {/* 1. ENHANCED HERO (Lively + Heading 3D Tilt + Reduced Height & Font) */}
                     <Reveal className="w-full mb-14">
-                        <div
-                            onMouseMove={handleSpotlight}
-                            className="spotlight relative w-full rounded-[2.5rem] overflow-hidden group"
-                        >
-                            <div className="absolute inset-0 bg-gradient-to-br from-[#120e36] via-[#0b061c] to-[#1a1c5e] z-0"></div>
-                            <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-20 mix-blend-overlay z-0"></div>
-                            <div className="absolute inset-0 border border-white/10 rounded-[2.5rem] z-10 pointer-events-none"></div>
-
-                            <div className="relative z-20 p-10 md:p-16 lg:p-20">
-                                <div className="flex items-center gap-3 mb-8">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-white pulse-dot"></span>
-                                    <p className="text-[11px] text-white/50 font-display font-semibold uppercase tracking-[0.35em] m-0">
-                                        Chennai Institute of Technology — Print &amp; Digital
-                                    </p>
+                        <div className="hero-float w-full">
+                            <div
+                                onMouseMove={handleSpotlight}
+                                className="spotlight relative w-full rounded-[2.5rem] overflow-hidden group border border-white/10"
+                            >
+                                <div className="absolute inset-0 bg-gradient-to-br from-[#120e36] via-[#0b061c] to-[#1a1c5e] z-0"></div>
+                                
+                                {/* Animated Aurora Overlay */}
+                                <div className="absolute top-0 left-0 w-full h-full opacity-40 z-0 overflow-hidden">
+                                    <div className="aurora-bg absolute -top-1/2 -left-1/2 w-[200%] h-[200%]"></div>
                                 </div>
 
-                                <h1 className="font-display font-extrabold uppercase text-white leading-[0.92] tracking-tight text-5xl sm:text-6xl md:text-7xl lg:text-8xl m-0">
-                                    Pages built
-                                    <br />
-                                    <span className="inline-flex items-center gap-4 md:gap-5 align-middle">
-                                        <span className="w-4 h-4 md:w-6 md:h-6 rounded-full bg-white inline-block shrink-0"></span>
-                                        to outlast
-                                    </span>
-                                    <br />
-                                    the scroll.
-                                </h1>
+                                <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-20 mix-blend-overlay z-0"></div>
+                                <div className="absolute inset-0 border border-white/10 rounded-[2.5rem] z-10 pointer-events-none"></div>
 
-                                <div className="mt-12 md:mt-16 flex flex-col md:flex-row md:items-end justify-between gap-10">
-                                    <p className="text-gray-400 text-base md:text-lg font-light leading-relaxed max-w-md">
-                                        Every issue of Impact is written, shot and designed entirely by students — a slower, sharper alternative to the feed.
-                                    </p>
+                                {/* Reduced padding for lesser height */}
+                                <div className="relative z-20 p-8 md:p-12 lg:p-16">
+                                    <div className="flex items-center gap-3 mb-8">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-white pulse-dot"></span>
+                                        <p className="text-[11px] text-white/50 font-display font-semibold uppercase tracking-[0.35em] m-0">
+                                            Chennai Institute of Technology — Print &amp; Digital
+                                        </p>
+                                    </div>
 
-                                    <div className="flex items-center gap-8">
-                                        <Magnetic strength={14}>
-                                            <a
-                                                href="#editions-archive"
-                                                className="focus-ring inline-flex items-center justify-center text-xs text-black bg-white px-8 py-4 rounded-full hover:scale-105 active:scale-95 transition-all duration-300 uppercase tracking-widest font-display font-semibold shadow-[0_0_30px_rgba(255,255,255,0.15)] whitespace-nowrap"
-                                            >
-                                                Read Latest Issue
-                                            </a>
-                                        </Magnetic>
-                                        <img
-                                            src={lumosLogo}
-                                            alt="Lumos Logo"
-                                            className="h-9 md:h-11 w-auto object-contain opacity-80 transition-all duration-500 group-hover:opacity-100"
-                                        />
+                                    {/* Heading wrapped in TiltCard to bend on hover. Reduced font size by ~0.5rem */}
+                                    <TiltCard className="w-full inline-block" style={{ transformStyle: 'preserve-3d' }}>
+                                        <h1 className="font-display font-extrabold uppercase text-white leading-[0.92] tracking-tight text-[2.5rem] sm:text-[3.25rem] md:text-[4rem] lg:text-[5.5rem] m-0 drop-shadow-[0_0_30px_rgba(124,58,237,0.15)] cursor-pointer">
+                                            Pages built
+                                            <br />
+                                            <span className="inline-flex items-center gap-4 md:gap-5 align-middle">
+                                                <span className="w-4 h-4 md:w-6 md:h-6 rounded-full bg-white inline-block shrink-0 shadow-[0_0_15px_rgba(255,255,255,0.5)]"></span>
+                                                to outlast
+                                            </span>
+                                            <br />
+                                            the scroll.
+                                        </h1>
+                                    </TiltCard>
+
+                                    <div className="mt-12 md:mt-16 flex flex-col md:flex-row md:items-end justify-between gap-10">
+                                        <p className="text-gray-400 text-base md:text-lg font-light leading-relaxed max-w-md">
+                                            Every issue of Impact is written, shot and designed entirely by students — a slower, sharper alternative to the feed.
+                                        </p>
+
+                                        <div className="flex items-center gap-8">
+                                            <Magnetic strength={14}>
+                                                <a
+                                                    href="#editions-archive"
+                                                    className="focus-ring inline-flex items-center justify-center text-xs text-black bg-white px-8 py-4 rounded-full hover:scale-105 active:scale-95 transition-all duration-300 uppercase tracking-widest font-display font-semibold shadow-[0_0_30px_rgba(255,255,255,0.15)] whitespace-nowrap"
+                                                >
+                                                    Read Latest Issue
+                                                </a>
+                                            </Magnetic>
+                                            {/* Added logo-float animation */}
+                                            <img
+                                                src={lumosLogo}
+                                                alt="Lumos Logo"
+                                                className="logo-float h-9 md:h-11 w-auto object-contain opacity-80 transition-opacity duration-500 group-hover:opacity-100"
+                                            />
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -920,10 +940,7 @@ const Magazine = () => {
                         </div>
                     </div>
 
-                    {/* 2. EXPLORE SECTIONS — interactive expanding panels.
-                         Nothing here navigates anywhere; hovering (or tapping,
-                         on touch) just expands a panel in place, like turning
-                         through spreads of the magazine itself. */}
+                    {/* 2. EXPLORE SECTIONS - Image Grid Reveal */}
                     <Reveal className="w-full mb-10 flex items-center justify-between gap-6 flex-wrap" as="div">
                         <h3 className="text-3xl font-accent italic text-white m-0 p-0">
                             Explore our <span className="not-italic font-medium">Sections</span>
@@ -937,9 +954,11 @@ const Magazine = () => {
                         </span>
                     </Reveal>
 
-                    <div className="flex flex-col lg:flex-row w-full gap-4 lg:h-[440px]">
+                    <div className="flex flex-col lg:flex-row w-full gap-4 lg:h-[500px]">
                         {SECTIONS_DATA.map((sec, idx) => {
                             const active = activeSection === idx;
+                            const gradientClass = `absolute inset-0 bg-gradient-to-br ${sec.gradient} transition-opacity duration-700 ${active ? 'opacity-90' : 'opacity-20 group-hover:opacity-40'}`;
+                            
                             return (
                                 <div
                                     key={sec.title}
@@ -956,23 +975,26 @@ const Magazine = () => {
                                         }
                                     }}
                                     style={{ flexGrow: active ? 5 : 1, flexBasis: 0 }}
-                                    className={`spotlight focus-ring group relative overflow-hidden rounded-[28px] border transition-all duration-700 min-h-[120px] lg:min-h-0 ${active ? 'border-white/25' : 'border-white/8 hover:border-white/15'} bg-[#0a0714]`}
+                                    className={`spotlight focus-ring group relative overflow-hidden rounded-[28px] border transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] min-h-[250px] lg:min-h-0 ${active ? 'is-active border-purple-500/30 bg-[#0c0820]' : 'border-white/8 hover:border-white/20 bg-[#0a0714]'}`}
                                 >
-                                    {/* gradient wash */}
-                                    <div className={`absolute inset-0 bg-gradient-to-br ${sec.gradient} transition-opacity duration-700 ${active ? 'opacity-90' : 'opacity-35'}`}></div>
+                                    {/* Background layer with overflow-hidden to clip gradients */}
+                                    <div className="absolute inset-0 overflow-hidden rounded-[28px] z-0 pointer-events-none">
+                                        <div className={gradientClass}></div>
+                                        <div className="panel-sweep"></div>
+                                        <span
+                                            className="absolute -top-4 -right-2 font-display font-extrabold text-white/[0.05] leading-none transition-all duration-700"
+                                            style={{ fontSize: '8rem', opacity: active ? 1 : 0.5 }}
+                                        >
+                                            0{idx + 1}
+                                        </span>
+                                    </div>
 
-                                    {/* ghost background numeral - a real index, since these are literally the four sections in order */}
-                                    <span
-                                        className="pointer-events-none select-none absolute -bottom-6 -right-2 font-display font-extrabold text-white/[0.05] leading-none"
-                                        style={{ fontSize: '8rem' }}
-                                    >
-                                        0{idx + 1}
-                                    </span>
-
+                                    {/* Content layer - Reverted to original flex structure so tags are visible on the side */}
                                     <Reveal delay={idx * 100} className="relative z-10 h-full w-full">
                                         <div className="h-full w-full flex flex-row lg:flex-col justify-between gap-6 p-6 lg:p-8">
-                                            <div className="flex flex-row lg:flex-col items-center lg:items-start gap-4 lg:gap-6 shrink-0">
-                                                <div className={`float-icon w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center transition-all duration-500 shrink-0 ${active ? 'text-white scale-110 -rotate-6' : 'text-white/60'}`} style={{ animationDelay: `${idx * 300}ms` }}>
+                                            {/* Top Content: Icon + Tag */}
+                                            <div className="flex flex-row lg:flex-col items-center lg:items-start gap-4 lg:gap-6 shrink-0 pointer-events-none">
+                                                <div className={`float-icon w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center transition-all duration-500 shrink-0 ${active ? 'text-white scale-110 -rotate-6 shadow-[0_0_20px_rgba(168,85,247,0.2)]' : 'text-white/60'}`} style={{ animationDelay: `${idx * 300}ms` }}>
                                                     {sec.icon}
                                                 </div>
                                                 <span className="text-[10px] tracking-[0.3em] uppercase text-white/40 font-display font-semibold whitespace-nowrap">
@@ -980,13 +1002,72 @@ const Magazine = () => {
                                                 </span>
                                             </div>
 
-                                            <div className="flex-1 flex flex-col justify-end min-w-0">
+                                            {/* Bottom Content: Title + Desc + Images */}
+                                            <div className="flex-1 flex flex-col justify-end min-w-0 pointer-events-none">
                                                 <h3 className={`font-accent italic text-white leading-none mb-3 transition-all duration-500 truncate lg:whitespace-normal ${active ? 'text-3xl lg:text-4xl' : 'text-lg lg:text-xl text-white/70'}`}>
                                                     {sec.title}
                                                 </h3>
-                                                <p className={`text-gray-400 font-light text-sm leading-relaxed transition-all duration-500 overflow-hidden ${active ? 'max-h-24 opacity-100 translate-y-0' : 'max-h-0 opacity-0 translate-y-2'}`}>
+                                                <p className={`text-gray-400 font-light text-sm leading-relaxed transition-all duration-500 overflow-hidden ${active ? 'max-h-24 opacity-100 translate-y-0 mb-4' : 'max-h-0 opacity-0 translate-y-2'}`}>
                                                     {sec.description}
                                                 </p>
+
+                                                {/* Image Collage Area */}
+                                                <div 
+                                                    className={`flex-1 relative w-full min-h-[100px] transition-opacity duration-500 ${active ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+                                                    onMouseEnter={() => setActiveGrid(idx)}
+                                                    onMouseLeave={() => { setActiveGrid(null); setHoveredImg({ sec: null, img: null }); }}
+                                                >
+                                                    <div className="relative w-full h-full">
+                                                        {sec.images.map((imgSrc, imgIdx) => {
+                                                            const isImgHovered = hoveredImg.sec === idx && hoveredImg.img === imgIdx;
+                                                            const isGridActive = activeGrid === idx;
+                                                            
+                                                            // Wrapper handles layout position and z-index. TiltCard handles the 3D tilt smoothly.
+                                                            const wrapperClass = `absolute transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer ${isImgHovered ? 'z-50' : 'z-10'}`;
+                                                            const wrapperStyle = { 
+                                                                top: collageStyles[imgIdx].top, 
+                                                                left: collageStyles[imgIdx].left, 
+                                                                width: collageStyles[imgIdx].width, 
+                                                                height: collageStyles[imgIdx].height, 
+                                                                pointerEvents: 'none' 
+                                                            };
+
+                                                            if (isGridActive) {
+                                                                wrapperStyle.pointerEvents = 'auto';
+                                                            }
+
+                                                            // Inner div handles the base rotation, massive scale (1.8), opacity, and blur separately to avoid transition conflicts.
+                                                            const innerClass = `relative w-full h-full overflow-hidden rounded-md shadow-lg transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]`;
+                                                            const innerStyle = {
+                                                                transform: `${collageStyles[imgIdx].transform} scale(${isImgHovered ? 1.8 : 1})`,
+                                                                opacity: isImgHovered ? 1 : 0.1,
+                                                                filter: isImgHovered ? 'blur(0px)' : 'blur(6px)',
+                                                                boxShadow: isImgHovered ? '0 25px 50px -12px rgba(0, 0, 0, 0.8)' : 'none',
+                                                                border: isImgHovered ? '1px solid rgba(255,255,255,0.3)' : 'none'
+                                                            };
+
+                                                            return (
+                                                                <TiltCard 
+                                                                    key={imgIdx} 
+                                                                    className={wrapperClass}
+                                                                    style={wrapperStyle}
+                                                                    tiltScale={1} // Disable TiltCard's default scale so the inner div's 1.8 scale takes precedence cleanly
+                                                                    onMouseEnter={() => setHoveredImg({ sec: idx, img: imgIdx })}
+                                                                    onMouseLeave={() => setHoveredImg({ sec: null, img: null })}
+                                                                >
+                                                                    <div className={innerClass} style={innerStyle}>
+                                                                        <img 
+                                                                            src={imgSrc} 
+                                                                            className="cover-img w-full h-full object-cover" 
+                                                                            loading="lazy" 
+                                                                            alt="" 
+                                                                        />
+                                                                    </div>
+                                                                </TiltCard>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
                                     </Reveal>
@@ -995,14 +1076,13 @@ const Magazine = () => {
                         })}
                     </div>
 
-                    {/* Progress dots for the panel above - also clickable */}
                     <div className="flex items-center justify-center gap-3 mt-7 mb-28">
                         {SECTIONS_DATA.map((sec, idx) => (
                             <button
                                 key={sec.title}
                                 onClick={() => setActiveSection(idx)}
                                 aria-label={`Show ${sec.title}`}
-                                className={`focus-ring h-1.5 rounded-full transition-all duration-500 ${activeSection === idx ? 'w-8 bg-white' : 'w-1.5 bg-white/20 hover:bg-white/40'}`}
+                                className={`focus-ring h-1.5 rounded-full transition-all duration-500 ${activeSection === idx ? 'w-8 bg-white shadow-[0_0_10px_rgba(255,255,255,0.3)]' : 'w-1.5 bg-white/20 hover:bg-white/40'}`}
                             />
                         ))}
                     </div>
@@ -1037,16 +1117,17 @@ const Magazine = () => {
                                         >
                                             <TiltCard
                                                 style={{ perspective: '1200px' }}
-                                                className="relative w-full max-w-[340px] aspect-[3/4] rounded-2xl overflow-hidden bg-[#0a0a14] border border-white/10 group-hover:border-white/30 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7)] group-hover:shadow-[0_35px_90px_-15px_rgba(0,0,0,0.85)]"
+                                                className="relative w-full max-w-[340px] aspect-[3/4] rounded-2xl overflow-hidden bg-[#0a0a14] border border-white/10 group-hover:border-white/30 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7)] group-hover:shadow-[0_35px_90px_-15px_rgba(0,0,0,0.85)] transition-all duration-500"
                                             >
-                                                <img
-                                                    src={item.coverImage}
-                                                    alt={item.issue || item.title}
-                                                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                                                    loading="lazy"
-                                                />
+                                                <div className="absolute inset-0 w-full h-full overflow-hidden">
+                                                    <img
+                                                        src={item.coverImage}
+                                                        alt={item.issue || item.title}
+                                                        className="cover-img w-full h-full object-cover"
+                                                        loading="lazy"
+                                                    />
+                                                </div>
 
-                                                {/* refined glass sheen — much less white than before, just a faint diagonal highlight */}
                                                 <div className="absolute inset-0 bg-gradient-to-tr from-black/15 via-transparent to-white/[0.06] pointer-events-none"></div>
                                                 <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/75 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
 
