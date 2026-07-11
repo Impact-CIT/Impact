@@ -12,123 +12,294 @@ import lumosLogo from '../assets/lumos_white.png';
 // Initialize PDFJS Worker for robust loading performance
 pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
-// Simple section data for horizontal cards
+/* ------------------------------------------------------------------
+   TYPEFACES
+   - Display  : 'Bricolage Grotesque' -> a bold, slightly quirky
+                grotesque with real character in its curves - used
+                for headlines / nav / labels. Swapped in to replace
+                the flatter, more generic weight that was here before.
+   - Editorial: 'Fraunces'            -> a warm, high-contrast display
+                serif (variable optical size) used for accent titles &
+                numerals - closer to the BUILD Amsterdam-style serif
+                than a plain italic.
+   Also houses the keyframe / utility library that powers every
+   animation on this page: scroll-reveal, marquee, floating icons,
+   shine sweep, cursor-follow spotlight, custom cursor and modal
+   transitions.
+------------------------------------------------------------------- */
+const FontLoader = () => (
+    <>
+        <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@6..96,400..800&family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&display=swap"
+        />
+        <style>{`
+            .font-display { font-family: 'Bricolage Grotesque', sans-serif; }
+            .font-accent  { font-family: 'Fraunces', serif; font-optical-sizing: auto; }
+
+            @keyframes fadeUp {
+                from { opacity: 0; transform: translateY(32px); }
+                to   { opacity: 1; transform: translateY(0); }
+            }
+            .reveal { opacity: 0; }
+            .reveal.in-view { animation: fadeUp 1s cubic-bezier(0.16,1,0.3,1) forwards; }
+
+            @keyframes marquee {
+                from { transform: translateX(0); }
+                to   { transform: translateX(-50%); }
+            }
+            .marquee-track { animation: marquee 26s linear infinite; }
+            .marquee-wrap:hover .marquee-track { animation-play-state: paused; }
+
+            @keyframes floaty {
+                0%, 100% { transform: translateY(0); }
+                50%      { transform: translateY(-7px); }
+            }
+            .float-icon { animation: floaty 4.5s ease-in-out infinite; }
+
+            .shine { position: relative; overflow: hidden; }
+            .shine::after {
+                content: '';
+                position: absolute;
+                top: 0; left: -75%;
+                width: 45%; height: 100%;
+                background: linear-gradient(115deg, transparent, rgba(255,255,255,0.35), transparent);
+                transform: skewX(-20deg);
+                transition: left 0.75s cubic-bezier(0.16,1,0.3,1);
+            }
+            .shine:hover::after { left: 130%; }
+
+            @keyframes pulseGlow {
+                0%, 100% { opacity: 0.5; }
+                50%      { opacity: 1; }
+            }
+            .pulse-dot { animation: pulseGlow 2.2s ease-in-out infinite; }
+
+            /* ---- Cursor-tracking spotlight, used on the hero card and
+                     the Explore panels. Each element sets --mx / --my on
+                     mousemove, this pseudo-element paints a soft radial
+                     highlight right under the cursor. ---- */
+            .spotlight { position: relative; }
+            .spotlight::after {
+                content: '';
+                position: absolute;
+                inset: 0;
+                background: radial-gradient(480px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.10), transparent 65%);
+                opacity: 0;
+                transition: opacity 0.5s ease;
+                pointer-events: none;
+            }
+            .spotlight:hover::after,
+            .spotlight:focus-within::after { opacity: 1; }
+
+            /* ---- Modal transitions shared by the magazine preview ---- */
+            @keyframes modalBackdropIn { from { opacity: 0; } to { opacity: 1; } }
+            .modal-backdrop-in { animation: modalBackdropIn 0.35s ease forwards; }
+
+            @keyframes modalCardIn {
+                from { opacity: 0; transform: scale(0.94) translateY(18px); }
+                to   { opacity: 1; transform: scale(1) translateY(0); }
+            }
+            .modal-card-in { animation: modalCardIn 0.55s cubic-bezier(0.16,1,0.3,1) forwards; }
+
+            .focus-ring:focus-visible {
+                outline: 2px solid rgba(255,255,255,0.65);
+                outline-offset: 4px;
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                .reveal, .float-icon, .marquee-track, .pulse-dot,
+                .modal-backdrop-in, .modal-card-in {
+                    animation: none !important;
+                }
+                .reveal { opacity: 1 !important; }
+            }
+        `}</style>
+    </>
+);
+
+/* ------------------------------------------------------------------
+   useReveal / Reveal
+   Lightweight IntersectionObserver-driven scroll reveal - no deps.
+------------------------------------------------------------------- */
+function useReveal(threshold = 0.15) {
+    const ref = useRef(null);
+    const [inView, setInView] = useState(false);
+
+    useEffect(() => {
+        const node = ref.current;
+        if (!node) return undefined;
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    setInView(true);
+                    observer.unobserve(node);
+                }
+            },
+            { threshold }
+        );
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [threshold]);
+
+    return [ref, inView];
+}
+
+const Reveal = ({ children, delay = 0, className = '', as: Tag = 'div', ...props }) => {
+    const [ref, inView] = useReveal();
+    return (
+        <Tag
+            ref={ref}
+            className={`reveal ${inView ? 'in-view' : ''} ${className}`}
+            style={{ animationDelay: `${delay}ms` }}
+            {...props}
+        >
+            {children}
+        </Tag>
+    );
+};
+
+/* ------------------------------------------------------------------
+   TiltCard
+   Subtle cursor-driven 3D tilt for magazine covers - pure imperative
+   DOM writes on mousemove, so no re-renders / no dependencies.
+------------------------------------------------------------------- */
+const TiltCard = ({ children, className = '', style = {}, ...props }) => {
+    const ref = useRef(null);
+
+    const handleMove = (e) => {
+        const el = ref.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const px = (e.clientX - rect.left) / rect.width - 0.5;
+        const py = (e.clientY - rect.top) / rect.height - 0.5;
+        el.style.transform = `perspective(1200px) rotateY(${px * 10}deg) rotateX(${-py * 10}deg) translateY(-6px) scale(1.02)`;
+    };
+
+    const handleLeave = () => {
+        if (ref.current) ref.current.style.transform = '';
+    };
+
+    return (
+        <div
+            ref={ref}
+            onMouseMove={handleMove}
+            onMouseLeave={handleLeave}
+            className={className}
+            style={{ transition: 'transform 0.5s cubic-bezier(0.16,1,0.3,1)', transformStyle: 'preserve-3d', ...style }}
+            {...props}
+        >
+            {children}
+        </div>
+    );
+};
+
+/* ------------------------------------------------------------------
+   Magnetic
+   Wraps a button/link and gently pulls it toward the cursor while
+   hovered, snapping back on leave. Used on primary CTAs so they feel
+   alive rather than static.
+------------------------------------------------------------------- */
+const Magnetic = ({ children, strength = 16, className = '', ...props }) => {
+    const ref = useRef(null);
+
+    const handleMove = (e) => {
+        const el = ref.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const x = (e.clientX - rect.left - rect.width / 2) / rect.width;
+        const y = (e.clientY - rect.top - rect.height / 2) / rect.height;
+        el.style.transform = `translate(${x * strength}px, ${y * strength}px)`;
+    };
+
+    const handleLeave = () => {
+        if (ref.current) ref.current.style.transform = '';
+    };
+
+    return (
+        <div
+            ref={ref}
+            onMouseMove={handleMove}
+            onMouseLeave={handleLeave}
+            className={className}
+            style={{ transition: 'transform 0.35s cubic-bezier(0.16,1,0.3,1)', display: 'inline-block' }}
+            {...props}
+        >
+            {children}
+        </div>
+    );
+};
+
+/* ------------------------------------------------------------------
+   Shared spotlight handler - writes cursor position into CSS vars
+   consumed by the .spotlight class above.
+------------------------------------------------------------------- */
+const handleSpotlight = (e) => {
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    el.style.setProperty('--my', `${e.clientY - rect.top}px`);
+};
+
+/* ------------------------------------------------------------------
+   EXPLORE SECTIONS DATA
+   Feeds the interactive expanding-panel gallery below.
+------------------------------------------------------------------- */
 const SECTIONS_DATA = [
     {
-        title: 'CAMPUS LIFE',
-        description: "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Aliquid ad sit illo explicabo? Dolore nisi minus cumque assumenda iusto aut eum corporis numquam adipisci, pariatur, aspernatur maiores, mollitia molestiae quam.",
+        title: 'Campus Life',
+        tag: 'Culture',
+        description: 'Everyday moments, traditions and the small stories that quietly define life on campus.',
+        gradient: 'from-[#241a52] to-[#0a0714]',
+        icon: (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 11h.01M15 11h.01M9 15h.01M15 15h.01" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+        ),
     },
     {
-        title: 'STUDENT HQ',
-        description: "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Aliquid ad sit illo explicabo? Dolore nisi minus cumque assumenda iusto aut eum corporis numquam adipisci, pariatur, aspernatur maiores, mollitia molestiae quam.",
+        title: 'Student HQ',
+        tag: 'Community',
+        description: 'Clubs, councils and the people quietly driving initiatives from the ground up.',
+        gradient: 'from-[#0d2a3c] to-[#0a0714]',
+        icon: (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+        ),
     },
     {
-        title: 'CAREER',
-        description: "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Aliquid ad sit illo explicabo? Dolore nisi minus cumque assumenda iusto aut eum corporis numquam adipisci, pariatur, aspernatur maiores, mollitia molestiae quam.",
+        title: 'Career',
+        tag: 'Growth',
+        description: 'Placement wins, internship diaries and honest advice from seniors who made it.',
+        gradient: 'from-[#3a2a10] to-[#0a0714]',
+        icon: (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+            </svg>
+        ),
     },
     {
-        title: 'XPLORE',
-        description: "Lorem ipsum, dolor sit amet consectetur adipisicing elit. Aliquid ad sit illo explicabo? Dolore nisi minus cumque assumenda iusto aut eum corporis numquam adipisci, pariatur, aspernatur maiores, mollitia molestiae quam.",
+        title: 'Xplore',
+        tag: 'Discover',
+        description: 'Hackathons, research and the small experiments happening across every department.',
+        gradient: 'from-[#3a1030] to-[#0a0714]',
+        icon: (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <circle cx="12" cy="12" r="10" />
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+            </svg>
+        ),
     },
 ];
 
-// Forward-ref page component for the sections flipbook
-const SectionPage = React.forwardRef(({ section, index, ...props }, ref) => (
-    <div 
-        ref={ref} 
-        {...props} 
-        className={`page-flip-page ${props.className || ''}`}
-        style={{
-            ...props.style,
-            backgroundColor: '#050414',
-            overflow: 'hidden'
-        }}
-    >
-        <div style={{
-            width: '100%',
-            height: '100%',
-            background: 'linear-gradient(to right, #050414 0%, #0a0729 45%, #16155c 85%, #1c1a6e 100%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxSizing: 'border-box',
-            padding: '0 50px',
-            position: 'relative'
-        }}>
-            {/* Ambient Stardust Graphic Layer */}
-            <div style={{
-                position: 'absolute',
-                inset: 0,
-                backgroundImage: "url('https://www.transparenttextures.com/patterns/stardust.png')",
-                opacity: 0.12,
-                mixBlendMode: 'overlay',
-                pointerEvents: 'none'
-            }} />
-
-            {/* Centered content block */}
-            <div style={{ 
-                display: 'flex', 
-                width: '100%', 
-                maxWidth: '680px',
-                alignItems: 'center', 
-                justifyContent: 'center',
-                gap: '44px',
-                position: 'relative',
-                zIndex: 10
-            }}>
-                {/* Left side: Title Block & Underline Accent */}
-                <div style={{ 
-                    flex: '0 0 auto', 
-                    display: 'flex', 
-                    flexDirection: 'column', 
-                    alignItems: 'flex-start',
-                    minWidth: '200px'
-                }}>
-                    <h4 style={{
-                        fontSize: '2.1rem',
-                        fontWeight: 300,
-                        letterSpacing: '0.2em',
-                        color: '#ffffff',
-                        margin: 0,
-                        lineHeight: 1.2,
-                        textTransform: 'uppercase',
-                        fontFamily: 'Georgia, Cambria, "Times New Roman", Times, serif'
-                    }}>
-                        {section.title}
-                    </h4>
-
-                    <div style={{ 
-                        width: section.title.length > 8 ? '72px' : '52px', 
-                        height: '1px', 
-                        backgroundColor: 'rgba(255,255,255,0.5)', 
-                        marginTop: '14px'
-                    }}></div>
-                </div>
-
-                {/* Right side: Paragraph Block */}
-                <div style={{ flex: '1 1 0%', textAlign: 'left' }}>
-                    <p style={{
-                        fontSize: '0.95rem',
-                        color: 'rgba(255,255,255,0.8)',
-                        fontWeight: 300, 
-                        lineHeight: 1.65,
-                        margin: 0,
-                        fontFamily: 'system-ui, -apple-system, sans-serif',
-                        WebkitFontSmoothing: 'antialiased'
-                    }}>
-                        {section.description}
-                    </p>
-                </div>
-            </div>
-        </div>
-    </div>
-));
-SectionPage.displayName = 'SectionPage';
-
 // Forward-ref page component for the PDF flipbook
 const PdfPage = React.forwardRef(({ pageNumber, width, ...props }, ref) => (
-    <div 
-        ref={ref} 
+    <div
+        ref={ref}
         {...props}
         className={`pdf-page-container ${props.className || ''}`}
         style={{
@@ -161,12 +332,15 @@ const Magazine = () => {
     const [zoomLevel, setZoomLevel] = useState(100);
     const [viewMode, setViewMode] = useState('double');
 
-    // Sections flipbook navigation state
-    const [currentSectionPage, setCurrentSectionPage] = useState(0);
+    // Preview UI State - the "tap a cover, see a preview card, then choose
+    // to read" step that sits in front of the full-screen reader.
+    const [previewMagazine, setPreviewMagazine] = useState(null);
+
+    // Explore section - which panel is currently expanded
+    const [activeSection, setActiveSection] = useState(0);
 
     // Component Instance Refs
     const flipBookRef = useRef(null);
-    const sectionsFlipBookRef = useRef(null);
 
     // Dynamic page width for PDF based on screen size
     const [pdfPageWidth, setPdfPageWidth] = useState(540);
@@ -218,20 +392,22 @@ const Magazine = () => {
         setSelectedMagazine(null);
     }, []);
 
-    // Sections flipbook navigation
-    const handleSectionNext = () => {
-        if (sectionsFlipBookRef.current) {
-            sectionsFlipBookRef.current.pageFlip().flipNext();
-        }
-    };
-    const handleSectionPrev = () => {
-        if (sectionsFlipBookRef.current) {
-            sectionsFlipBookRef.current.pageFlip().flipPrev();
-        }
-    };
-    const onSectionFlip = (e) => {
-        setCurrentSectionPage(e.data);
-    };
+    // Card click opens the preview card first - nothing is read yet.
+    const handleOpenPreview = useCallback((item) => {
+        setPreviewMagazine({ ...item, pdfLink: mag1Pdf });
+    }, []);
+
+    const handleClosePreview = useCallback(() => {
+        setPreviewMagazine(null);
+    }, []);
+
+    // Only clicking "Read Issue" inside the preview opens the real reader.
+    const handleOpenReader = useCallback(() => {
+        if (!previewMagazine) return;
+        setSelectedMagazine(previewMagazine);
+        setCurrentPage(1);
+        setPreviewMagazine(null);
+    }, [previewMagazine]);
 
     useEffect(() => {
         const fetchMagazines = async () => {
@@ -268,15 +444,25 @@ const Magazine = () => {
         fetchMagazines();
     }, []);
 
-    // Prevent body scroll when reader is open
+    // Prevent body scroll when the reader or the preview card is open
     useEffect(() => {
-        if (selectedMagazine) {
+        if (selectedMagazine || previewMagazine) {
             document.body.style.overflow = 'hidden';
         } else {
             document.body.style.overflow = '';
         }
         return () => { document.body.style.overflow = ''; };
-    }, [selectedMagazine]);
+    }, [selectedMagazine, previewMagazine]);
+
+    // Escape closes the preview card (the reader has its own close button)
+    useEffect(() => {
+        if (!previewMagazine) return undefined;
+        const handleKey = (e) => {
+            if (e.key === 'Escape') setPreviewMagazine(null);
+        };
+        window.addEventListener('keydown', handleKey);
+        return () => window.removeEventListener('keydown', handleKey);
+    }, [previewMagazine]);
 
     if (loading) {
         return (
@@ -559,183 +745,341 @@ const Magazine = () => {
         document.body
     ) : null;
 
+    // --- MAGAZINE PREVIEW CARD, rendered via Portal ---
+    // Sits in front of the reader: shows the cover + issue info and only
+    // hands off to the full flipbook once "Read Issue" is pressed.
+    const previewPortal = previewMagazine ? createPortal(
+        <div
+            className="modal-backdrop-in"
+            onClick={handleClosePreview}
+            style={{
+                position: 'fixed',
+                inset: 0,
+                zIndex: 99998,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'rgba(5,4,11,0.82)',
+                backdropFilter: 'blur(18px)',
+                padding: '24px',
+            }}
+        >
+            <div
+                onClick={(e) => e.stopPropagation()}
+                className="modal-card-in relative w-full max-w-3xl bg-[#0b0714] border border-white/10 rounded-[2rem] overflow-hidden shadow-[0_40px_120px_-20px_rgba(0,0,0,0.85)] flex flex-col md:flex-row"
+            >
+                <button
+                    onClick={handleClosePreview}
+                    aria-label="Close preview"
+                    className="focus-ring absolute top-5 right-5 z-20 w-10 h-10 rounded-full bg-white/5 border border-white/10 hover:bg-white/15 flex items-center justify-center text-white/70 hover:text-white transition-all duration-300"
+                >
+                    <span style={{ fontSize: '18px', lineHeight: 1 }}>&times;</span>
+                </button>
+
+                {/* Cover column */}
+                <div className="md:w-[42%] relative bg-black/40 flex items-center justify-center p-8 md:p-10">
+                    <div className="absolute inset-0 bg-gradient-to-br from-[#241a52]/40 to-transparent"></div>
+                    <TiltCard
+                        style={{ perspective: '1200px' }}
+                        className="relative w-full max-w-[240px] aspect-[3/4] rounded-xl overflow-hidden border border-white/10 shadow-[0_30px_80px_-15px_rgba(0,0,0,0.8)]"
+                    >
+                        <img
+                            src={previewMagazine.coverImage}
+                            alt={previewMagazine.issue || previewMagazine.title}
+                            className="w-full h-full object-cover"
+                        />
+                    </TiltCard>
+                </div>
+
+                {/* Info column */}
+                <div className="flex-1 p-8 md:p-10 flex flex-col justify-center">
+                    <div className="flex items-center gap-3 mb-4">
+                        <span className="text-white/50 text-[11px] font-display font-semibold tracking-[0.25em] uppercase">
+                            {previewMagazine.issue || 'Print Edition'}
+                        </span>
+                        <span className="w-1 h-1 rounded-full bg-white/20"></span>
+                        <span className="text-gray-500 text-[11px] font-light tracking-wide">
+                            {previewMagazine.date || 'Jan 2026'}
+                        </span>
+                    </div>
+
+                    <h2 className="font-accent italic text-white text-3xl md:text-4xl leading-tight mb-4">
+                        {previewMagazine.title || 'Untitled Issue'}
+                    </h2>
+
+                    <p className="text-gray-400 font-light text-sm leading-relaxed mb-8 max-w-sm">
+                        A closer look before you dive in — student-written stories, campus features and a full visual layout, ready to read cover to cover.
+                    </p>
+
+                    <div className="flex items-center gap-6 flex-wrap">
+                        <Magnetic strength={10}>
+                            <button
+                                onClick={handleOpenReader}
+                                className="focus-ring shine inline-flex items-center gap-2 text-xs text-black bg-white px-7 py-3.5 rounded-full hover:scale-105 active:scale-95 transition-all duration-300 uppercase tracking-widest font-display font-semibold"
+                            >
+                                Read Issue
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <line x1="5" y1="12" x2="19" y2="12" />
+                                    <polyline points="12 5 19 12 12 19" />
+                                </svg>
+                            </button>
+                        </Magnetic>
+                        <button
+                            onClick={handleClosePreview}
+                            className="focus-ring text-xs text-white/50 hover:text-white transition-colors duration-300 uppercase tracking-widest font-display font-semibold"
+                        >
+                            Maybe later
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>,
+        document.body
+    ) : null;
+
     // --- ARCHIVE LANDING GALLERY VIEW ---
     return (
         <>
+            <FontLoader />
             {readerPortal}
+            {previewPortal}
 
             <div className="w-full min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#2a1b54] via-[#110729] to-[#070314] text-white flex flex-col font-sans selection:bg-white selection:text-black">
-                <div className="w-full max-w-6xl mx-auto px-6 pt-24 pb-24 flex flex-col items-stretch">
 
-                    {/* 1. HERO GRADIENT DECK */}
-                    <div className="relative w-full p-10 md:p-14 rounded-3xl mb-24 items-stretch overflow-hidden group">
-                        <div className="absolute inset-0 bg-gradient-to-br from-[#120e36] via-[#0b061c] to-[#1a1c5e] z-0"></div>
-                        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-20 mix-blend-overlay z-0"></div>
-                        <div className="absolute -top-[50%] -left-[50%] w-[200%] h-[200%] bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.03)_0%,transparent_50%)] z-0 opacity-0 group-hover:opacity-100 transition-opacity duration-1000"></div>
-                        <div className="absolute inset-0 border border-white/10 rounded-3xl z-10 pointer-events-none"></div>
+                {/* Ambient grain texture, consistent across the page */}
+                <div className="fixed inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-[0.06] mix-blend-overlay z-0 pointer-events-none"></div>
 
-                        <div className="relative z-20 grid grid-cols-1 md:grid-cols-2 gap-14">
-                            {/* Left Column: Context Text & CTA */}
-                            <div className="flex flex-col justify-between items-start text-left">
-                                <div className="pt-2">
-                                    <p className="text-[10px] text-white/70 font-semibold uppercase tracking-[0.3em] mb-5">Chennai Institute of Technology</p>
-                                    <p className="text-sm text-gray-300 font-light leading-relaxed max-w-md opacity-90">
-                                        Lorem ipsum dolor sit amet consectetur adipisicing elit. Nesciunt animi, quisquam rem officiis officia est odio praesentium laborum reprehenderit voluptate at. Modi maiores autem eaque possimus, quod sed reiciendis praesentium.
+                <div className="w-full max-w-6xl mx-auto px-6 pt-24 pb-24 flex flex-col items-stretch relative z-10">
+
+                    {/* 1. HERO — big bold display headline, BASIC/DEPT-style split line + accent dot */}
+                    <Reveal className="w-full mb-14">
+                        <div
+                            onMouseMove={handleSpotlight}
+                            className="spotlight relative w-full rounded-[2.5rem] overflow-hidden group"
+                        >
+                            <div className="absolute inset-0 bg-gradient-to-br from-[#120e36] via-[#0b061c] to-[#1a1c5e] z-0"></div>
+                            <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-20 mix-blend-overlay z-0"></div>
+                            <div className="absolute inset-0 border border-white/10 rounded-[2.5rem] z-10 pointer-events-none"></div>
+
+                            <div className="relative z-20 p-10 md:p-16 lg:p-20">
+                                <div className="flex items-center gap-3 mb-8">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-white pulse-dot"></span>
+                                    <p className="text-[11px] text-white/50 font-display font-semibold uppercase tracking-[0.35em] m-0">
+                                        Chennai Institute of Technology — Print &amp; Digital
                                     </p>
                                 </div>
-                                <button className="mt-10 text-xs text-white border border-white/20 px-8 py-3 rounded-full hover:bg-white hover:text-black transition-all duration-300 uppercase tracking-widest font-medium shadow-[0_0_20px_rgba(255,255,255,0.05)] hover:shadow-[0_0_20px_rgba(255,255,255,0.2)]">
-                                    Discover More
-                                </button>
-                            </div>
 
-                            {/* Right Column: Centered Lumos Logo Image */}
-                            <div className="flex items-center justify-center border-t md:border-t-0 md:border-l border-white/10 pt-10 md:pt-0 md:pl-14 w-full min-h-[220px]">
-                                <img 
-                                    src={lumosLogo} 
-                                    alt="Lumos Logo" 
-                                    className="w-full max-w-[280px] md:max-w-[340px] h-auto object-contain opacity-90 transition-all duration-500 group-hover:opacity-100 group-hover:scale-[1.02] filter drop-shadow-[0_0_35px_rgba(255,255,255,0.12)]"
-                                />
+                                <h1 className="font-display font-extrabold uppercase text-white leading-[0.92] tracking-tight text-5xl sm:text-6xl md:text-7xl lg:text-8xl m-0">
+                                    Pages built
+                                    <br />
+                                    <span className="inline-flex items-center gap-4 md:gap-5 align-middle">
+                                        <span className="w-4 h-4 md:w-6 md:h-6 rounded-full bg-white inline-block shrink-0"></span>
+                                        to outlast
+                                    </span>
+                                    <br />
+                                    the scroll.
+                                </h1>
+
+                                <div className="mt-12 md:mt-16 flex flex-col md:flex-row md:items-end justify-between gap-10">
+                                    <p className="text-gray-400 text-base md:text-lg font-light leading-relaxed max-w-md">
+                                        Every issue of Impact is written, shot and designed entirely by students — a slower, sharper alternative to the feed.
+                                    </p>
+
+                                    <div className="flex items-center gap-8">
+                                        <Magnetic strength={14}>
+                                            <a
+                                                href="#editions-archive"
+                                                className="focus-ring inline-flex items-center justify-center text-xs text-black bg-white px-8 py-4 rounded-full hover:scale-105 active:scale-95 transition-all duration-300 uppercase tracking-widest font-display font-semibold shadow-[0_0_30px_rgba(255,255,255,0.15)] whitespace-nowrap"
+                                            >
+                                                Read Latest Issue
+                                            </a>
+                                        </Magnetic>
+                                        <img
+                                            src={lumosLogo}
+                                            alt="Lumos Logo"
+                                            className="h-9 md:h-11 w-auto object-contain opacity-80 transition-all duration-500 group-hover:opacity-100"
+                                        />
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    </Reveal>
 
-                    {/* 2. EXPLORE SECTIONS HEADLINE AREA */}
-                    <div className="w-full mb-10 text-center md:text-left flex items-center gap-6">
-                        <h3 className="text-3xl font-light tracking-wider font-serif text-white m-0 p-0">
-                            Explore our <span className="font-medium text-white">Sections</span>
-                        </h3>
-                        <div className="hidden md:block flex-grow h-[1px] bg-gradient-to-r from-white/20 to-transparent"></div>
-                    </div>
-
-                    {/* 3. FLIPBOOK-ANIMATED SECTIONS CONTAINER */}
-                    <div className="w-full flex flex-col items-center mb-24">
-                        <div className="w-full flex justify-center items-center py-4 relative">
-                            <button
-                                onClick={handleSectionPrev}
-                                disabled={currentSectionPage === 0}
-                                className="absolute left-0 md:left-4 z-30 w-12 h-12 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-white/60 hover:text-white transition-all duration-300 disabled:opacity-20 disabled:hover:bg-white/5 backdrop-blur-sm"
-                            >
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                    <path d="M15 18l-6-6 6-6" />
-                                </svg>
-                            </button>
-
-                            <div style={{
-                                width: '100%',
-                                maxWidth: '800px',
-                                height: '300px',
-                                overflow: 'hidden',
-                                display: 'flex',
-                                justifyContent: 'center',
-                                borderRadius: '12px',
-                                boxShadow: '0 10px 40px rgba(0,0,0,0.3)',
-                            }}>
-                                <HTMLFlipBook
-                                    ref={sectionsFlipBookRef}
-                                    width={800}
-                                    height={300}
-                                    size="fixed"
-                                    showCover={false}
-                                    usePortrait={true}
-                                    mobileScrollSupport={true}
-                                    onFlip={onSectionFlip}
-                                    className="sections-flipbook"
-                                >
-                                    {SECTIONS_DATA.map((section, idx) => (
-                                        <SectionPage key={idx} section={section} index={idx} />
-                                    ))}
-                                </HTMLFlipBook>
-                            </div>
-
-                            <button
-                                onClick={handleSectionNext}
-                                disabled={currentSectionPage >= SECTIONS_DATA.length - 1}
-                                className="absolute right-0 md:right-4 z-30 w-12 h-12 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 flex items-center justify-center text-white/60 hover:text-white transition-all duration-300 disabled:opacity-20 disabled:hover:bg-white/5 backdrop-blur-sm"
-                            >
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                    <path d="M9 18l6-6-6-6" />
-                                </svg>
-                            </button>
-                        </div>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '24px' }}>
-                            {SECTIONS_DATA.map((_, idx) => (
-                                <button
-                                    key={idx}
-                                    onClick={() => {
-                                        if (sectionsFlipBookRef.current) {
-                                            sectionsFlipBookRef.current.pageFlip().turnToPage(idx);
-                                        }
-                                    }}
-                                    style={{ display: 'flex', alignItems: 'center', background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}
-                                >
-                                    <div
-                                        style={{
-                                            borderRadius: '9999px',
-                                            transition: 'all 0.3s',
-                                            width: currentSectionPage === idx ? '28px' : '8px',
-                                            height: '8px',
-                                            backgroundColor: currentSectionPage === idx ? '#ffffff' : 'rgba(255,255,255,0.2)',
-                                        }}
-                                    />
-                                </button>
+                    {/* Marquee ticker strip */}
+                    <div className="marquee-wrap w-full overflow-hidden border-y border-white/5 py-4 mb-24">
+                        <div className="flex whitespace-nowrap marquee-track w-max">
+                            {[0, 1].map((group) => (
+                                <div key={group} className="flex items-center gap-8 pr-8 font-display font-semibold text-sm uppercase tracking-[0.3em] text-white/25">
+                                    <span>Impact Magazine</span><span className="text-white/10">✦</span>
+                                    <span>Student Voices</span><span className="text-white/10">✦</span>
+                                    <span>Campus Stories</span><span className="text-white/10">✦</span>
+                                    <span>Print &amp; Digital</span><span className="text-white/10">✦</span>
+                                    <span>Made By Students</span><span className="text-white/10">✦</span>
+                                </div>
                             ))}
                         </div>
                     </div>
 
-                    {/* 4. DYNAMIC MAGAZINE GALLERY ARCHIVE */}
-                    <div className="w-full text-left" id="editions-archive">
-                        <div className="flex items-end justify-between mb-16">
-                            <div>
-                                <p className="text-white/60 text-xs font-semibold tracking-[0.3em] uppercase mb-3">The Archives</p>
-                                <h3 className="text-4xl font-light tracking-wide font-serif text-white m-0">
-                                    Our Editions
-                                </h3>
-                            </div>
-                        </div>
+                    {/* 2. EXPLORE SECTIONS — interactive expanding panels.
+                         Nothing here navigates anywhere; hovering (or tapping,
+                         on touch) just expands a panel in place, like turning
+                         through spreads of the magazine itself. */}
+                    <Reveal className="w-full mb-10 flex items-center justify-between gap-6 flex-wrap" as="div">
+                        <h3 className="text-3xl font-accent italic text-white m-0 p-0">
+                            Explore our <span className="not-italic font-medium">Sections</span>
+                        </h3>
+                        <span className="hidden md:inline-flex items-center gap-2 text-white/40 text-[11px] font-display font-semibold uppercase tracking-[0.25em]">
+                            Hover to explore
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                                <polyline points="12 5 19 12 12 19" />
+                            </svg>
+                        </span>
+                    </Reveal>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-y-20 gap-x-12 w-full">
-                            {magazines && magazines.length > 0 ? (
-                                magazines.map((item) => (
-                                    <div
-                                        key={item.id}
-                                        onClick={() => {
-                                            setSelectedMagazine({ ...item, pdfLink: mag1Pdf });
-                                            setCurrentPage(1);
-                                        }}
-                                        className="flex flex-col items-center sm:items-start w-full mx-auto group cursor-pointer"
+                    <div className="flex flex-col lg:flex-row w-full gap-4 lg:h-[440px]">
+                        {SECTIONS_DATA.map((sec, idx) => {
+                            const active = activeSection === idx;
+                            return (
+                                <div
+                                    key={sec.title}
+                                    role="button"
+                                    tabIndex={0}
+                                    aria-expanded={active}
+                                    onMouseEnter={() => setActiveSection(idx)}
+                                    onMouseMove={handleSpotlight}
+                                    onClick={() => setActiveSection(idx)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            setActiveSection(idx);
+                                        }
+                                    }}
+                                    style={{ flexGrow: active ? 5 : 1, flexBasis: 0 }}
+                                    className={`spotlight focus-ring group relative overflow-hidden rounded-[28px] border transition-all duration-700 min-h-[120px] lg:min-h-0 ${active ? 'border-white/25' : 'border-white/8 hover:border-white/15'} bg-[#0a0714]`}
+                                >
+                                    {/* gradient wash */}
+                                    <div className={`absolute inset-0 bg-gradient-to-br ${sec.gradient} transition-opacity duration-700 ${active ? 'opacity-90' : 'opacity-35'}`}></div>
+
+                                    {/* ghost background numeral - a real index, since these are literally the four sections in order */}
+                                    <span
+                                        className="pointer-events-none select-none absolute -bottom-6 -right-2 font-display font-extrabold text-white/[0.05] leading-none"
+                                        style={{ fontSize: '8rem' }}
                                     >
-                                        <div className="relative w-full max-w-[340px] aspect-[3/4] overflow-hidden bg-[#0a0a14] transition-all duration-500 group-hover:-translate-y-4 group-hover:shadow-[0_25px_50px_rgba(0,0,0,0.8)] border border-white/10 group-hover:border-white/40 z-10">
-                                            <img
-                                                src={item.coverImage}
-                                                alt={item.issue || item.title}
-                                                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                                                loading="lazy"
-                                            />
-                                            <div className="absolute inset-0 bg-[#0d051e]/70 opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-center justify-center backdrop-blur-[2px]">
-                                                <span className="text-white bg-white/10 border border-white px-8 py-3 rounded-full text-xs uppercase tracking-[0.2em] font-medium transform translate-y-6 group-hover:translate-y-0 transition-transform duration-500 ease-out shadow-[0_0_20px_rgba(255,255,255,0.1)] hover:bg-white hover:text-black">
-                                                    Read Issue
-                                                </span>
-                                            </div>
-                                        </div>
+                                        0{idx + 1}
+                                    </span>
 
-                                        <div className="mt-6 flex flex-col items-center sm:items-start text-center sm:text-left w-full max-w-[340px] transition-transform duration-500 group-hover:-translate-y-1">
-                                            <div className="flex items-center gap-3 mb-3">
-                                                <span className="bg-white/10 px-3 py-1 rounded text-white/80 font-medium text-[10px] tracking-widest uppercase transition-colors duration-300 group-hover:bg-white/20 group-hover:text-white">
-                                                    48 Pages
-                                                </span>
-                                                <span className="text-gray-400 text-[11px] font-mono tracking-wider">
-                                                    {item.date || "JAN 2026"}
+                                    <Reveal delay={idx * 100} className="relative z-10 h-full w-full">
+                                        <div className="h-full w-full flex flex-row lg:flex-col justify-between gap-6 p-6 lg:p-8">
+                                            <div className="flex flex-row lg:flex-col items-center lg:items-start gap-4 lg:gap-6 shrink-0">
+                                                <div className={`float-icon w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center transition-all duration-500 shrink-0 ${active ? 'text-white scale-110 -rotate-6' : 'text-white/60'}`} style={{ animationDelay: `${idx * 300}ms` }}>
+                                                    {sec.icon}
+                                                </div>
+                                                <span className="text-[10px] tracking-[0.3em] uppercase text-white/40 font-display font-semibold whitespace-nowrap">
+                                                    {sec.tag}
                                                 </span>
                                             </div>
-                                            <h2 className="text-2xl font-light text-white/90 tracking-wide m-0 p-0 font-serif leading-snug transition-colors duration-300 group-hover:text-white">
-                                                {item.title || "Untitled Issue"}
-                                            </h2>
-                                            <p className="text-gray-400 text-sm tracking-wide mt-2 font-light">
-                                                Ft. Team Impact
-                                            </p>
+
+                                            <div className="flex-1 flex flex-col justify-end min-w-0">
+                                                <h3 className={`font-accent italic text-white leading-none mb-3 transition-all duration-500 truncate lg:whitespace-normal ${active ? 'text-3xl lg:text-4xl' : 'text-lg lg:text-xl text-white/70'}`}>
+                                                    {sec.title}
+                                                </h3>
+                                                <p className={`text-gray-400 font-light text-sm leading-relaxed transition-all duration-500 overflow-hidden ${active ? 'max-h-24 opacity-100 translate-y-0' : 'max-h-0 opacity-0 translate-y-2'}`}>
+                                                    {sec.description}
+                                                </p>
+                                            </div>
                                         </div>
-                                    </div>
+                                    </Reveal>
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    {/* Progress dots for the panel above - also clickable */}
+                    <div className="flex items-center justify-center gap-3 mt-7 mb-28">
+                        {SECTIONS_DATA.map((sec, idx) => (
+                            <button
+                                key={sec.title}
+                                onClick={() => setActiveSection(idx)}
+                                aria-label={`Show ${sec.title}`}
+                                className={`focus-ring h-1.5 rounded-full transition-all duration-500 ${activeSection === idx ? 'w-8 bg-white' : 'w-1.5 bg-white/20 hover:bg-white/40'}`}
+                            />
+                        ))}
+                    </div>
+
+                    {/* 3. DYNAMIC MAGAZINE GALLERY ARCHIVE */}
+                    <div className="w-full text-left" id="editions-archive">
+                        <Reveal className="flex items-end justify-between mb-16 flex-wrap gap-6" as="div">
+                            <div>
+                                <p className="text-white/50 text-xs font-display font-semibold tracking-[0.3em] uppercase mb-3">The Archives</p>
+                                <h3 className="text-4xl md:text-5xl font-accent italic text-white m-0">Our Editions</h3>
+                            </div>
+                            <p className="text-gray-500 text-sm font-light max-w-xs text-right hidden md:block">
+                                Every issue — written, shot and laid out entirely by students.
+                            </p>
+                        </Reveal>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-y-20 gap-x-10 w-full">
+                            {magazines && magazines.length > 0 ? (
+                                magazines.map((item, idx) => (
+                                    <Reveal key={item.id} delay={(idx % 3) * 120}>
+                                        <div
+                                            role="button"
+                                            tabIndex={0}
+                                            onClick={() => handleOpenPreview(item)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter' || e.key === ' ') {
+                                                    e.preventDefault();
+                                                    handleOpenPreview(item);
+                                                }
+                                            }}
+                                            className="focus-ring flex flex-col items-center sm:items-start w-full mx-auto group cursor-pointer"
+                                        >
+                                            <TiltCard
+                                                style={{ perspective: '1200px' }}
+                                                className="relative w-full max-w-[340px] aspect-[3/4] rounded-2xl overflow-hidden bg-[#0a0a14] border border-white/10 group-hover:border-white/30 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7)] group-hover:shadow-[0_35px_90px_-15px_rgba(0,0,0,0.85)]"
+                                            >
+                                                <img
+                                                    src={item.coverImage}
+                                                    alt={item.issue || item.title}
+                                                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                                                    loading="lazy"
+                                                />
+
+                                                {/* refined glass sheen — much less white than before, just a faint diagonal highlight */}
+                                                <div className="absolute inset-0 bg-gradient-to-tr from-black/15 via-transparent to-white/[0.06] pointer-events-none"></div>
+                                                <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/75 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+
+                                                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-500">
+                                                    <span className="shine inline-flex items-center gap-2 text-white border border-white/70 px-7 py-3 rounded-full text-[11px] uppercase tracking-[0.25em] font-display font-semibold backdrop-blur-md bg-white/5 translate-y-4 group-hover:translate-y-0 transition-transform duration-500 hover:bg-white hover:text-black">
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+                                                            <circle cx="12" cy="12" r="3" />
+                                                        </svg>
+                                                        Preview Issue
+                                                    </span>
+                                                </div>
+                                            </TiltCard>
+
+                                            <div className="mt-6 flex flex-col items-center sm:items-start text-center sm:text-left w-full max-w-[340px] transition-transform duration-500 group-hover:-translate-y-1">
+                                                <div className="flex items-center gap-3 mb-3">
+                                                    <span className="text-white/50 text-[11px] font-display tracking-[0.2em] uppercase">
+                                                        {item.issue || 'Print Edition'}
+                                                    </span>
+                                                    <span className="w-1 h-1 rounded-full bg-white/20"></span>
+                                                    <span className="text-gray-500 text-[11px] font-light tracking-wide">
+                                                        {item.date || 'Jan 2026'}
+                                                    </span>
+                                                </div>
+                                                <h2 className="text-2xl font-accent italic text-white/90 m-0 p-0 leading-snug group-hover:text-white transition-colors duration-300">
+                                                    {item.title || 'Untitled Issue'}
+                                                </h2>
+                                                <p className="text-gray-500 text-sm tracking-wide mt-2 font-light">
+                                                    Ft. Team Impact
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </Reveal>
                                 ))
                             ) : (
                                 <div className="col-span-full py-20 flex flex-col items-center justify-center bg-white/5 rounded-2xl border border-white/5">
