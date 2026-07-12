@@ -354,8 +354,8 @@ const About = () => {
                             key={i}
                             className="absolute"
                             style={{
-                                width: '500px',
-                                height: '200px',
+                                width: '220px',
+                                height: '266px',
                                 left: '-110px',
                                 top: '-133px',
                                 animation: 'arcTravel 21s linear infinite',
