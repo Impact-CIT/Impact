@@ -6,6 +6,7 @@ import logob from '../data/logob.png';
 
 
 const About = () => {
+    const [isArcPaused, setIsArcPaused] = React.useState(false);
 
     const cards = [img1, img2, img1, img2, img1];
     const teamCards = [
@@ -320,7 +321,11 @@ const About = () => {
                     {[...teamCards, ...teamCards].slice(0, 7).map((card, i) => (
                         <div
                             key={i}
-                            className="absolute"
+                            className="absolute cursor-pointer"
+                            onMouseEnter={() => setIsArcPaused(true)}
+                            onMouseLeave={() => setIsArcPaused(false)}
+                            onTouchStart={() => setIsArcPaused(true)}
+                            onTouchEnd={() => setIsArcPaused(false)}
                             style={{
                                 width: '220px',
                                 height: '266px',
@@ -328,6 +333,7 @@ const About = () => {
                                 top: '-133px',
                                 animation: 'arcTravel 21s linear infinite',
                                 animationDelay: `-${i * 3}s`,
+                                animationPlayState: isArcPaused ? 'paused' : 'running',
                             }}
                         >
                             <img
