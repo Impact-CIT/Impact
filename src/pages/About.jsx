@@ -1,13 +1,13 @@
 import React from 'react';
 import img1 from '../data/Img1.jpeg';
 import img2 from '../data/Img2.jpeg';
-import logoImg from '../data/logo.png';
-import Implogo from '../data/impactwhitelogo.png';
+import logob from '../data/logob.png';
+
 
 
 const About = () => {
 
-    const cards = [img1, img2, img1, img2];
+    const cards = [img1, img2, img1, img2, img1];
     const teamCards = [
         img2,
         img1,
@@ -113,26 +113,16 @@ const About = () => {
     };
 
     return (
-        <div
-            className="min-h-screen w-full text-white overflow-x-hidden"
-            style={{
-                background:
-                    "linear-gradient(180deg, #1A0A3E 0%, #282D9B 50%, #1A0A3E 100%)",
-            }}
-        >
+        <div className="min-h-screen w-full text-[#1D1D1D] overflow-x-hidden bg-[#FAFAFA]">
 
             <div className="w-full flex flex-col items-center justify-center mt-32 mb-10 relative">
                 <h1
-                    className="font-['IBM_Plex_Serif'] text-5xl md:text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#B9D9FF] via-white to-[#B9D9FF] tracking-wide relative z-10 pb-2 text-center"
-                    style={{
-                        filter:
-                            "drop-shadow(2px 2px 3px rgba(0, 0, 0, 0.9))",
-                    }}
+                    className="font-['IBM_Plex_Serif'] text-5xl md:text-6xl font-bold text-[#232C97] tracking-wide relative z-10 pb-2 text-center"
                 >
                     About Impact
                 </h1>
 
-                <div className="w-48 h-1 bg-gradient-to-r from-transparent via-[#B9D9FF] to-transparent rounded-full opacity-70 mt-2"></div>
+                <div className="w-48 h-1 bg-gradient-to-r from-transparent via-[#232C97] to-transparent rounded-full opacity-70 mt-2"></div>
             </div>
 
             <section className="w-full flex justify-center items-center mt-20">
@@ -148,12 +138,9 @@ const About = () => {
                             style={{
                                 width: "228px",
                                 height: "317px",
-                                background:
-                                    "linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.08) 100%)",
-                                backdropFilter: "blur(12px)",
-                                border: "1px solid rgba(255,255,255,0.2)",
-                                boxShadow:
-                                    "0px 10px 30px rgba(0,0,0,0.35)",
+                                background: "#FFFFFF",
+                                border: "2px solid #232C97",
+                                boxShadow: "0px 10px 30px rgba(0,0,0,0.1)",
                             }}
                         >
 
@@ -203,21 +190,13 @@ const About = () => {
                 <div className="w-full max-w-5xl text-center">
 
                     <h2
-                        className="font-['IBM_Plex_Serif'] text-4xl md:text-5xl font-bold text-[#EAF2FF] mb-8 leading-[1.3]"
-                        style={{
-                            textShadow:
-                                "0px 4px 15px rgba(0,0,0,0.45)",
-                        }}
+                        className="font-['IBM_Plex_Serif'] text-4xl md:text-5xl font-bold text-[#232C97] mb-8 leading-[1.3]"
                     >
                         What is Impact?
                     </h2>
 
                     <p
-                        className="font-['Artifika'] text-lg md:text-xl leading-[42px] text-[#E6ECFF] text-justify"
-                        style={{
-                            textShadow:
-                                "0px 2px 8px rgba(0,0,0,0.35)",
-                        }}
+                        className="font-['Artifika'] text-lg md:text-xl leading-[42px] text-[#1D1D1D] text-justify"
                     >
                         Impact is the student community of Chennai Institute of
                         Technology, focusing on helping students along their career
@@ -236,10 +215,9 @@ const About = () => {
                 <div
                     className="w-full max-w-6xl rounded-2xl"
                     style={{
-                        background:
-                            "linear-gradient(90deg, rgba(47,58,179,0.9) 0%, rgba(29,18,89,0.95) 100%)",
-                        border: "1px solid rgba(255,255,255,0.08)",
-                        boxShadow: "0px 10px 30px rgba(0,0,0,0.35)",
+                        background: "#232C97",
+                        border: "1px solid rgba(255,255,255,0.2)",
+                        boxShadow: "0px 10px 30px rgba(0,0,0,0.15)",
                     }}
                 >
 
@@ -282,16 +260,12 @@ const About = () => {
             </section>
             <div className="w-full flex flex-col items-center justify-center mt-05 mb-10 relative">
                 <h1
-                    className="font-['IBM_Plex_Serif'] text-5xl md:text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#B9D9FF] via-white to-[#B9D9FF] tracking-wide relative z-10 pb-2 text-center"
-                    style={{
-                        filter:
-                            "drop-shadow(2px 2px 3px rgba(0, 0, 0, 0.9))",
-                    }}
+                    className="font-['IBM_Plex_Serif'] text-5xl md:text-6xl font-bold text-[#232C97] tracking-wide relative z-10 pb-2 text-center"
                 >
                     Our Story
                 </h1>
 
-                <div className="w-48 h-1 bg-gradient-to-r from-transparent via-[#B9D9FF] to-transparent rounded-full opacity-70 mt-2"></div>
+                <div className="w-48 h-1 bg-gradient-to-r from-transparent via-[#232C97] to-transparent rounded-full opacity-70 mt-2"></div>
             </div>
             <section className="w-full flex justify-center items-center pb-32 mt-16 px-6">
 
@@ -300,11 +274,9 @@ const About = () => {
                     style={{
                         width: "912px",
                         height: "555px",
-                        background:
-                            "linear-gradient(180deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.06) 100%)",
-                        backdropFilter: "blur(14px)",
-                        border: "1px solid rgba(255,255,255,0.15)",
-                        boxShadow: "0px 15px 40px rgba(0,0,0,0.45)",
+                        background: "#FFFFFF",
+                        border: "2px solid #232C97",
+                        boxShadow: "0px 15px 40px rgba(0,0,0,0.1)",
                     }}
                 >
 
@@ -322,24 +294,20 @@ const About = () => {
             </section>
             <div className="w-full flex flex-col items-center justify-center mt-05 mb-10 relative">
                 <h1
-                    className="font-['IBM_Plex_Serif'] text-5xl md:text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#B9D9FF] via-white to-[#B9D9FF] tracking-wide relative z-10 pb-2 text-center"
-                    style={{
-                        filter:
-                            "drop-shadow(2px 2px 3px rgba(0, 0, 0, 0.9))",
-                    }}
+                    className="font-['IBM_Plex_Serif'] text-5xl md:text-6xl font-bold text-[#232C97] tracking-wide relative z-10 pb-2 text-center"
                 >
                     Meet Our Team
                 </h1>
 
-                <div className="w-48 h-1 bg-gradient-to-r from-transparent via-[#B9D9FF] to-transparent rounded-full opacity-70 mt-2"></div>
+                <div className="w-48 h-1 bg-gradient-to-r from-transparent via-[#232C97] to-transparent rounded-full opacity-70 mt-2"></div>
             </div>
-            
+
             <section className="relative w-full h-[400px] sm:h-[500px] md:h-[700px] lg:h-[800px] overflow-hidden flex justify-center mt-20 mb-20">
-            
-                <div className="absolute top-[65%] left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none">
-                    <img 
-                        src={Implogo} 
-                        alt="Impact Logo" 
+
+                <div className="absolute top-[75%] left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none">
+                    <img
+                        src={logob}
+                        alt="logob"
                         className="w-[350px] sm:w-[550px] md:w-[750px] lg:w-[950px] xl:w-[1100px] max-w-none h-auto opacity-95"
                         style={{
                             filter: 'drop-shadow(0 0 45px rgba(185, 217, 255, 0.35))',
@@ -362,10 +330,10 @@ const About = () => {
                                 animationDelay: `-${i * 3}s`,
                             }}
                         >
-                            <img 
-                                src={card} 
-                                alt={`team-${i}`} 
-                                className="w-full h-full object-cover" 
+                            <img
+                                src={card}
+                                alt={`team-${i}`}
+                                className="w-full h-full object-cover"
                                 style={{
                                     borderRadius: '40px',
                                     boxShadow: '0 15px 40px rgba(0,0,0,0.4)',
@@ -375,8 +343,8 @@ const About = () => {
                         </div>
                     ))}
                 </div>
-                 <style>
-                {`
+                <style>
+                    {`
                     @keyframes floatLogo {
                         0%, 100% {
                             transform: translateY(0px);
@@ -450,10 +418,10 @@ const About = () => {
                         }
                     }
                 `}
-            </style>
+                </style>
             </section>
 
-           
+
         </div>
     );
 };
