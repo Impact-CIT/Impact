@@ -72,7 +72,7 @@ const HeroVisualizer = () => {
             ref={containerRef}
             className="absolute inset-0 overflow-hidden pointer-events-none select-none"
             aria-hidden="true"
-            style={{ opacity: 0.28 }}
+            style={{ opacity: 0.18 }}
         >
             {/* Bars container — full width, no padding, no gaps */}
             <div className="flex items-end h-full w-full gap-[3px]">
@@ -84,9 +84,9 @@ const HeroVisualizer = () => {
                         style={{
                             height: '10%',
                             background:
-                                'linear-gradient(to top, #3B82F6, #8B5CF6, #A855F7)',
+                                'linear-gradient(to top, #1A237E, #232C97, #3141C9, #5C6BC0)',
                             boxShadow:
-                                '0 0 6px rgba(139, 92, 246, 0.4), 0 0 14px rgba(139, 92, 246, 0.15)',
+                                '0 0 6px rgba(35, 44, 151, 0.3), 0 0 14px rgba(49, 65, 201, 0.12)',
                             willChange: 'height',
                         }}
                     />
@@ -98,7 +98,7 @@ const HeroVisualizer = () => {
                 className="absolute bottom-0 left-0 right-0 h-16 sm:h-24 z-10"
                 style={{
                     background:
-                        'linear-gradient(to top, rgba(139, 92, 246, 0.15), transparent)',
+                        'linear-gradient(to top, rgba(35, 44, 151, 0.1), transparent)',
                 }}
             />
         </div>
