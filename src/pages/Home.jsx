@@ -35,12 +35,6 @@ const FontLoader = () => (
             }
             .cover-float { animation: coverFloat 5s ease-in-out infinite; }
 
-            @keyframes heroFloat {
-                0%, 100% { transform: translateY(0); }
-                50%      { transform: translateY(-8px); }
-            }
-            .hero-float { animation: heroFloat 7s ease-in-out infinite; }
-
             @keyframes tagSlideIn {
                 from { opacity: 0; transform: translateY(12px); }
                 to   { opacity: 1; transform: translateY(0); }
@@ -109,39 +103,6 @@ const FontLoader = () => (
                 outline-offset: 4px;
             }
 
-            @keyframes cloudDrift1 {
-                0% { transform: translate(0%, 0%) scale(1); }
-                50% { transform: translate(80%, 20%) scale(1.2); }
-                100% { transform: translate(0%, 0%) scale(1); }
-            }
-            .hero-cloud-1 {
-                animation: cloudDrift1 18s ease-in-out infinite;
-                animation-play-state: paused;
-                opacity: 0.15;
-                transition: opacity 0.6s ease-in-out;
-            }
-
-            @keyframes cloudDrift2 {
-                0% { transform: translate(0%, 0%) scale(1); }
-                50% { transform: translate(-60%, -20%) scale(1.15); }
-                100% { transform: translate(0%, 0%) scale(1); }
-            }
-            .hero-cloud-2 {
-                animation: cloudDrift2 22s ease-in-out infinite;
-                animation-play-state: paused;
-                opacity: 0.1;
-                transition: opacity 0.6s ease-in-out;
-            }
-
-            .group:hover .hero-cloud-1 {
-                animation-play-state: running;
-                opacity: 0.5;
-            }
-            .group:hover .hero-cloud-2 {
-                animation-play-state: running;
-                opacity: 0.4;
-            }
-
             @keyframes auroraMove {
                 0% { transform: translate(-10%, -10%) rotate(0deg); }
                 50% { transform: translate(10%, 10%) rotate(180deg); }
@@ -153,19 +114,35 @@ const FontLoader = () => (
                 animation: auroraMove 25s linear infinite;
             }
 
+            @keyframes cloudDrift1 {
+                0% { transform: translate(0%, 0%) scale(1); }
+                50% { transform: translate(80%, 20%) scale(1.2); }
+                100% { transform: translate(0%, 0%) scale(1); }
+            }
+            .hero-cloud-1 { animation: cloudDrift1 18s ease-in-out infinite; animation-play-state: paused; opacity: 0.15; transition: opacity 0.6s ease-in-out; }
+
+            @keyframes cloudDrift2 {
+                0% { transform: translate(0%, 0%) scale(1); }
+                50% { transform: translate(-60%, -20%) scale(1.15); }
+                100% { transform: translate(0%, 0%) scale(1); }
+            }
+            .hero-cloud-2 { animation: cloudDrift2 22s ease-in-out infinite; animation-play-state: paused; opacity: 0.1; transition: opacity 0.6s ease-in-out; }
+
+            .group:hover .hero-cloud-1 { animation-play-state: running; opacity: 0.5; }
+            .group:hover .hero-cloud-2 { animation-play-state: running; opacity: 0.4; }
+
+            @keyframes heroFloat {
+                0%, 100% { transform: translateY(0); }
+                50%      { transform: translateY(-8px); }
+            }
+            .hero-float { animation: heroFloat 7s ease-in-out infinite; }
+
             @keyframes coverBreathe {
                 0%, 100% { transform: scale(1.0); }
                 50%      { transform: scale(1.03); }
             }
-            .cover-img {
-                animation: coverBreathe 6s ease-in-out infinite;
-                transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), filter 0.5s ease;
-            }
-            .group:hover .cover-img,
-            .group\/img:hover .cover-img {
-                animation-play-state: paused;
-                transform: scale(1.08);
-            }
+            .cover-img { animation: coverBreathe 6s ease-in-out infinite; transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+            .group:hover .cover-img { animation-play-state: paused; transform: scale(1.05); }
 
             @media (prefers-reduced-motion: reduce) {
                 .reveal, .pulse-dot, .cover-float, .hero-float,
@@ -395,7 +372,6 @@ const Home = () => {
                 onClick={(e) => e.stopPropagation()}
                 className="modal-card-in relative w-full max-w-5xl bg-white border border-[#232C97]/10 rounded-[24px] overflow-hidden shadow-[0_50px_140px_-30px_rgba(35,44,151,0.4)] grid grid-cols-1 md:grid-cols-[1fr_1.05fr] max-h-[92vh]"
             >
-                {/* Close Button */}
                 <button
                     onClick={handleClosePreview}
                     aria-label="Close preview"
@@ -404,7 +380,7 @@ const Home = () => {
                     <span style={{ fontSize: '18px', lineHeight: 1 }}>&times;</span>
                 </button>
 
-                {/* Left Column — Info */}
+                {/* Left Column */}
                 <div className="p-7 md:p-10 lg:p-12 flex flex-col justify-between order-2 md:order-1 overflow-y-auto preview-scroll min-h-0">
                     <div>
                         <div className="flex items-center gap-3 mb-5">
@@ -446,7 +422,6 @@ const Home = () => {
                         </Magnetic>
                     </div>
 
-                    {/* Thumbnail Issue Selector */}
                     {previewList.length > 1 && (
                         <div className="mt-8 md:mt-10">
                             <div className="flex items-center justify-between mb-3">
@@ -492,7 +467,7 @@ const Home = () => {
                     )}
                 </div>
 
-                {/* Right Column — Cover Image */}
+                {/* Right Column */}
                 <div className="relative flex flex-col items-center justify-center p-7 md:p-10 lg:p-12 order-1 md:order-2 bg-gradient-to-br from-[#232C97]/10 via-[#232C97]/5 to-transparent overflow-hidden min-h-[300px]">
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                         <div className="w-72 h-72 rounded-full blur-[100px] opacity-20 transition-all duration-700" style={{ background: 'radial-gradient(circle, rgba(35,44,151,0.4), transparent 70%)' }}></div>
@@ -513,7 +488,6 @@ const Home = () => {
                         </TiltCard>
                     </div>
 
-                    {/* Tags */}
                     <div className="absolute bottom-5 left-0 right-0 flex flex-wrap justify-center gap-2 px-6 z-10">
                         {getMagazineTags(previewMagazine).map((tag, i) => (
                             <span
@@ -559,7 +533,7 @@ const Home = () => {
                     }}
                 />
 
-                <div className="w-full max-w-6xl mx-auto px-6 pt-24 pb-24 flex flex-col items-stretch relative z-10">
+                <div className="w-full max-w-7xl mx-auto px-6 pt-24 pb-24 flex flex-col items-stretch relative z-10">
 
                     {/* ─── HERO HEADER ─── */}
                     <Reveal className="w-full mb-20">
@@ -568,16 +542,13 @@ const Home = () => {
                                 onMouseMove={handleSpotlight}
                                 className="spotlight group relative w-full rounded-[2.5rem] overflow-hidden border border-[#232C97]/10 shadow-[0_40px_120px_-30px_rgba(35,44,151,0.35)]"
                             >
-                                {/* Base gradient */}
                                 <div className="absolute inset-0 bg-gradient-to-br from-white via-[#F8F8FC] to-[#EEF0F8] z-0"></div>
 
-                                {/* Animated Cloud Drift Overlays */}
                                 <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
                                     <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[120%] rounded-full blur-[80px] hero-cloud-1" style={{ background: 'radial-gradient(circle, #4A5BFF, transparent 70%)' }}></div>
                                     <div className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[120%] rounded-full blur-[90px] hero-cloud-2" style={{ background: 'radial-gradient(circle, #2D38B5, transparent 70%)' }}></div>
                                 </div>
 
-                                {/* Aurora Overlay */}
                                 <div className="absolute top-0 left-0 w-full h-full opacity-30 z-0 overflow-hidden">
                                     <div className="aurora-bg absolute -top-1/2 -left-1/2 w-[200%] h-[200%]"></div>
                                 </div>
@@ -638,32 +609,30 @@ const Home = () => {
                             <div className="flex-grow h-[1px] bg-gradient-to-r from-[#232C97]/20 to-transparent"></div>
                         </div>
 
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-20">
-                            {/* Featured Issue — Blue Card */}
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-28">
+                            {/* Featured Issue - Primary Blue Card */}
                             <div
-                                className="lg:col-span-8 relative rounded-[24px] overflow-hidden flex flex-col md:flex-row items-center shadow-[0_25px_50px_-12px_rgba(35,44,151,0.25)] group cursor-pointer"
-                                style={{ background: 'linear-gradient(135deg, #232C97, #1a1f6e)' }}
+                                className="lg:col-span-8 relative rounded-[32px] overflow-hidden flex flex-col md:flex-row items-center group cursor-pointer bg-gradient-to-br from-[#232C97] to-[#1a1f6e] border border-white/10 shadow-[0_25px_60px_-15px_rgba(35,44,151,0.5)]"
                                 onClick={() => handleOpenPreview(featuredMagazine)}
                             >
-                                {/* Ambient glow behind cover */}
-                                <div className="absolute inset-0 z-0 opacity-20 group-hover:opacity-30 transition-opacity duration-1000 mix-blend-screen pointer-events-none">
-                                    <img src={featuredMagazine.coverImage} className="w-full h-full object-cover blur-[80px] scale-150" alt="" />
-                                </div>
+                                {/* Soft White Ambient Glow */}
+                                <div className="absolute top-0 right-0 w-[60%] h-[100%] bg-white/5 blur-[100px] rounded-full pointer-events-none"></div>
+                                <div className="absolute bottom-0 left-0 w-[40%] h-[60%] bg-[#4A5BFF]/5 blur-[80px] rounded-full pointer-events-none"></div>
 
-                                <div className="relative z-10 w-full md:w-5/12 p-8 md:p-10">
-                                    <div className="w-full aspect-[3/4] rounded-xl shadow-[0_20px_40px_-10px_rgba(0,0,0,0.5)] overflow-hidden border border-white/20 transform transition-transform duration-700 group-hover:scale-105">
+                                <div className="relative z-10 w-full md:w-5/12 p-8 md:p-10 flex items-center justify-center">
+                                    <div className="w-full max-w-[260px] aspect-[3/4] rounded-xl shadow-[0_20px_50px_-10px_rgba(0,0,0,0.5)] overflow-hidden border border-white/20 transform transition-transform duration-700 group-hover:scale-[1.02]">
                                         <img src={featuredMagazine.coverImage} alt={featuredMagazine.title} className="w-full h-full object-cover cover-img" />
                                     </div>
                                 </div>
 
-                                <div className="relative z-10 w-full md:w-7/12 flex flex-col items-start p-8 md:p-10 md:pl-0">
-                                    <span className="bg-white/10 text-white backdrop-blur-md px-3 py-1 rounded-full text-[10px] tracking-[0.2em] font-semibold uppercase border border-white/20 mb-6 font-body">
+                                <div className="relative z-10 w-full md:w-7/12 flex flex-col items-start p-8 md:p-10 md:pl-4">
+                                    <span className="bg-white/10 text-white backdrop-blur-md px-4 py-1.5 rounded-full text-[10px] tracking-[0.2em] font-semibold uppercase border border-white/20 mb-6 font-body">
                                         NEW RELEASE &bull; {featuredMagazine.issue || "Vol. 1"}
                                     </span>
                                     <h2 className="font-display text-3xl md:text-[2.5rem] font-semibold text-white leading-tight mb-4 tracking-tight">
                                         {featuredMagazine.title}
                                     </h2>
-                                    <p className="text-white/70 text-sm md:text-base font-light leading-relaxed mb-8 font-body">
+                                    <p className="text-white/70 text-sm md:text-base font-light leading-relaxed mb-8 font-body max-w-md">
                                         Experience the design patterns, exclusive student profiles, and technical writing curated completely by the media unit. Dive into our flagship editorial.
                                     </p>
                                     <span
@@ -677,25 +646,25 @@ const Home = () => {
                                 </div>
                             </div>
 
-                            {/* Previous Issues Column — White Cards */}
+                            {/* Previous Issues Column - Deep Blue Cards */}
                             <div className="lg:col-span-4 flex flex-col gap-6">
                                 {previousMagazines.map((mag) => (
                                     <div
                                         key={mag.id}
                                         onClick={() => handleOpenPreview(mag)}
-                                        className="flex-1 rounded-[24px] bg-white border border-[#232C97]/10 p-6 flex items-center gap-6 shadow-[0_8px_24px_-8px_rgba(35,44,151,0.12)] hover:shadow-[0_16px_40px_-12px_rgba(35,44,151,0.2)] hover:border-[#232C97]/25 transition-all duration-500 group cursor-pointer min-h-[220px]"
+                                        className="flex-1 rounded-[24px] bg-gradient-to-br from-[#2d38b5] to-[#1a237e] border border-white/10 p-6 flex items-center gap-6 shadow-[0_8px_24px_-8px_rgba(35,44,151,0.4)] hover:shadow-[0_16px_40px_-12px_rgba(35,44,151,0.6)] hover:border-white/20 transition-all duration-500 group cursor-pointer min-h-[220px]"
                                     >
-                                        <div className="w-24 aspect-[3/4] rounded-lg overflow-hidden shadow-lg border border-[#232C97]/10 flex-shrink-0 transform transition-transform duration-500 group-hover:scale-105 group-hover:rotate-1">
+                                        <div className="w-24 aspect-[3/4] rounded-lg overflow-hidden shadow-lg border border-white/10 flex-shrink-0 transform transition-transform duration-500 group-hover:scale-105 group-hover:rotate-1">
                                             <img src={mag.coverImage} alt={mag.title} className="w-full h-full object-cover" />
                                         </div>
                                         <div className="flex flex-col justify-center">
-                                            <span className="text-[#666666] text-[9px] tracking-widest uppercase font-semibold mb-2 block font-body">
+                                            <span className="text-white/50 text-[9px] tracking-widest uppercase font-semibold mb-2 block font-body">
                                                 Archive &bull; {mag.issue || "Previous"}
                                             </span>
-                                            <h4 className="font-display text-xl font-semibold text-[#1D1D1D] group-hover:text-[#232C97] transition-colors leading-snug mb-2">
+                                            <h4 className="font-display text-xl font-semibold text-white group-hover:text-blue-200 transition-colors leading-snug mb-2">
                                                 {mag.title}
                                             </h4>
-                                            <span className="text-xs text-[#232C97]/70 font-light group-hover:text-[#232C97] transition-colors font-body">
+                                            <span className="text-xs text-blue-300/70 font-light group-hover:text-blue-200 transition-colors font-body">
                                                 View Edition &rarr;
                                             </span>
                                         </div>
@@ -722,21 +691,19 @@ const Home = () => {
                             </a>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-20">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-28">
                             {podcastList.map((item) => (
                                 <a
                                     key={item.id}
                                     href={item.link}
                                     className="group relative rounded-[24px] p-4 block border border-[#232C97]/10 bg-white hover:border-[#232C97]/25 transition-all duration-500 shadow-[0_8px_24px_-8px_rgba(35,44,151,0.12)] hover:shadow-[0_20px_40px_-12px_rgba(35,44,151,0.25)] hover:-translate-y-2"
                                 >
-                                    {/* Podcast Image */}
-                                    <div className="relative aspect-square w-full overflow-hidden rounded-[1.25rem] mb-6 border border-[#232C97]/5">
+                                    <div className="relative aspect-square w-full overflow-hidden rounded-[1.5rem] mb-6 border border-[#232C97]/5">
                                         <img
                                             src={item.image}
                                             alt={item.title}
                                             className="w-full h-full object-cover transition-transform duration-1000 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-105"
                                         />
-                                        {/* Play Button Overlay */}
                                         <div className="absolute inset-0 bg-[#232C97]/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center justify-center">
                                             <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white">
                                                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="ml-1">
@@ -746,7 +713,6 @@ const Home = () => {
                                         </div>
                                     </div>
 
-                                    {/* Metadata */}
                                     <div className="px-2 pb-2">
                                         <div className="flex items-center gap-2 text-[10px] font-semibold tracking-widest uppercase text-[#666666] mb-3 font-body">
                                             <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" className="text-[#232C97]">
@@ -782,24 +748,23 @@ const Home = () => {
                                 <a
                                     key={idx}
                                     href={page.link}
-                                    className="group relative rounded-[24px] overflow-hidden block border border-white/10 hover:border-white/20 transition-all duration-500 min-h-[220px] shadow-[0_8px_24px_-8px_rgba(35,44,151,0.2)] hover:shadow-[0_20px_40px_-12px_rgba(35,44,151,0.35)] hover:-translate-y-2"
+                                    className="group relative rounded-[24px] overflow-hidden block border border-white/10 hover:border-white/20 transition-all duration-500 min-h-[340px] shadow-[0_15px_30px_-10px_rgba(35,44,151,0.4)] hover:shadow-[0_25px_50px_-12px_rgba(35,44,151,0.8)] hover:-translate-y-2"
                                     style={{ background: `linear-gradient(135deg, ${page.gradientFrom}, ${page.gradientTo})` }}
                                 >
-                                    <div className="absolute inset-0 p-10 flex flex-col justify-between z-10">
-                                        <div className="w-14 h-14 rounded-2xl bg-white/10 border border-white/10 flex items-center justify-center text-white/80 group-hover:text-white group-hover:bg-white/20 transition-all duration-500 shadow-sm group-hover:-translate-y-1">
+                                    <div className="absolute inset-0 p-8 flex flex-col justify-between z-10">
+                                        <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-white/80 group-hover:text-white group-hover:bg-white/20 transition-all duration-500 shadow-sm group-hover:-translate-y-1">
                                             {page.icon}
                                         </div>
 
                                         <div>
-                                            <h2 className="font-display text-[1.5rem] font-semibold text-white mb-3 tracking-tight transform transition-transform duration-500 group-hover:-translate-y-1">
+                                            <h2 className="font-display text-2xl font-semibold text-white mb-3 tracking-wide transform transition-transform duration-500 group-hover:-translate-y-1">
                                                 {page.title}
                                             </h2>
-                                            <p className="text-white/70 text-sm font-light leading-relaxed font-body transform transition-all duration-500 group-hover:text-white/90 group-hover:-translate-y-1">
+                                            <p className="text-white/60 text-sm font-light leading-relaxed font-body transform transition-all duration-500 group-hover:text-white/90 group-hover:-translate-y-1">
                                                 {page.description}
                                             </p>
                                         </div>
 
-                                        {/* Arrow icon top-right */}
                                         <div className="absolute top-8 right-8 w-10 h-10 rounded-full border border-white/0 flex items-center justify-center opacity-0 -translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 group-hover:border-white/30 group-hover:bg-white/10 transition-all duration-500 text-white">
                                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                                                 <line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline>
