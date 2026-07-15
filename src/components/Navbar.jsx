@@ -61,8 +61,8 @@ const Navbar = () => {
                 {/* --- 30% BLUISH GLASSY CONTAINER --- */}
                 <div className={`w-[96%] max-w-7xl rounded-b-2xl transition-all duration-700 flex justify-between items-center px-6 md:px-12 ${
                     isScrolled 
-                        ? 'bg-[#B5BDEF]/75 backdrop-blur-3xl py-4 shadow-[0_10px_40px_-15px_rgba(35,44,151,0.35)] border-b border-white/50 ring-1 ring-white/40' 
-                        : 'bg-[#B5BDEF]/40 backdrop-blur-2xl py-6 shadow-[0_4px_20px_-10px_rgba(35,44,151,0.2)] border-b border-white/30'
+                        ? 'bg-[#B5BDEF]/75 backdrop-blur-3xl py-4 shadow-[0_10px_40px_-15px_rgba(35,44,151,0.35)] ring-1 ring-white/40' 
+                        : 'bg-[#B5BDEF]/40 backdrop-blur-2xl py-6 shadow-[0_4px_20px_-10px_rgba(35,44,151,0.2)]'
                 }`}>
                     
                     {/* --- BRAND LOGO --- */}
