@@ -7,7 +7,7 @@ import './About.css';
 const About = () => {
     const [isArcPaused, setIsArcPaused] = React.useState(false);
 
-    const cards = [img1, img2, img1, img2, img1];
+    const cards = [img1, img2, img1, img2];
     const teamCards = [
         img2,
         img1,
