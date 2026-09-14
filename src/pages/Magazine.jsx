@@ -339,15 +339,14 @@ const handleSpotlight = (e) => {
     el.style.setProperty('--my', `${e.clientY - rect.top}px`);
 };
 
-const generateImages = (seed) => Array.from({ length: 5 }, (_, i) => `https://picsum.photos/seed/${seed}${i+1}/400/300`);
-
 const SECTIONS_DATA = [
     {
         title: 'Media & Literacy',
         tag: 'Media',
+        aliases: ['media & literacy', 'media', 'campus'],
         description: 'Everyday moments, traditions and the small stories that quietly define life on campus.',
         gradient: 'from-[#232C97] to-[#1a1f6e]',
-        images: generateImages('campus'),
+        images: [],
         icon: (
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 11h.01M15 11h.01M9 15h.01M15 15h.01" strokeLinecap="round" strokeLinejoin="round" />
@@ -357,9 +356,10 @@ const SECTIONS_DATA = [
     {
         title: 'Student HQ',
         tag: 'Community',
+        aliases: ['student hq', 'community', 'student'],
         description: 'Clubs, councils and the people quietly driving initiatives from the ground up.',
         gradient: 'from-[#1a237e] to-[#232C97]',
-        images: generateImages('student'),
+        images: [],
         icon: (
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" strokeLinecap="round" strokeLinejoin="round" />
@@ -371,9 +371,10 @@ const SECTIONS_DATA = [
     {
         title: 'Career',
         tag: 'Growth',
+        aliases: ['career', 'growth'],
         description: 'Placement wins, internship diaries and honest advice from seniors who made it.',
         gradient: 'from-[#2d38b5] to-[#1a1f6e]',
-        images: generateImages('career'),
+        images: [],
         icon: (
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
@@ -384,9 +385,10 @@ const SECTIONS_DATA = [
     {
         title: 'Xplore',
         tag: 'Discover',
+        aliases: ['xplore', 'discover', 'explore'],
         description: 'Hackathons, research and the small experiments happening across every department.',
         gradient: 'from-[#232C97] to-[#2d38b5]',
-        images: generateImages('xplore'),
+        images: [],
         icon: (
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <circle cx="12" cy="12" r="10" />
@@ -429,6 +431,8 @@ const Magazine = () => {
     const [zoomLevel, setZoomLevel] = useState(100);
     const [viewMode, setViewMode] = useState('double');
 
+    const [sections, setSections] = useState(SECTIONS_DATA);
+    const [sectionsLoading, setSectionsLoading] = useState(true);
     const [activeSection, setActiveSection] = useState(0);
     const [hoveredImg, setHoveredImg] = useState({ sec: null, img: null });
     const [activeGrid, setActiveGrid] = useState(null);
@@ -519,6 +523,50 @@ const Magazine = () => {
         };
 
         fetchMagazines();
+    }, []);
+
+    useEffect(() => {
+        const fetchExploreSections = async () => {
+            try {
+                setSectionsLoading(true);
+                const { data, error } = await supabase
+                    .from('explore_sections')
+                    .select('*')
+                    .order('id', { ascending: true });
+
+                if (error) throw error;
+
+                if (data && data.length > 0) {
+                    setSections(prevSections =>
+                        prevSections.map(sec => {
+                            const matched = data.filter(row => {
+                                const r = (row.section || '').trim().toLowerCase();
+                                const title = sec.title.toLowerCase();
+                                const tag = sec.tag.toLowerCase();
+                                return (
+                                    r === title ||
+                                    r === tag ||
+                                    title.includes(r) ||
+                                    r.includes(title) ||
+                                    (sec.aliases && sec.aliases.includes(r))
+                                );
+                            });
+
+                            return {
+                                ...sec,
+                                images: matched.length > 0 ? matched : sec.images
+                            };
+                        })
+                    );
+                }
+            } catch (err) {
+                console.error('Error fetching explore sections from Supabase:', err.message);
+            } finally {
+                setSectionsLoading(false);
+            }
+        };
+
+        fetchExploreSections();
     }, []);
 
     useEffect(() => {
@@ -793,7 +841,7 @@ const Magazine = () => {
                     </Reveal>
 
                     <div className="flex flex-col lg:flex-row w-full gap-4 lg:h-[500px]">
-                        {SECTIONS_DATA.map((sec, idx) => {
+                        {sections.map((sec, idx) => {
                             const active = activeSection === idx;
                             const gradientClass = `absolute inset-0 bg-gradient-to-br ${sec.gradient} transition-opacity duration-700 ${active ? 'opacity-100' : 'opacity-0'}`;
 
@@ -857,52 +905,57 @@ const Magazine = () => {
                                                     onMouseLeave={() => { setActiveGrid(null); setHoveredImg({ sec: null, img: null }); }}
                                                 >
                                                     <div className="relative w-full h-full">
-                                                        {sec.images.map((imgSrc, imgIdx) => {
-                                                            const isImgHovered = hoveredImg.sec === idx && hoveredImg.img === imgIdx;
-                                                            const isGridActive = activeGrid === idx;
+                                                        {sec.images && sec.images.length > 0 ? (
+                                                            sec.images.map((imgItem, imgIdx) => {
+                                                                const isImgHovered = hoveredImg.sec === idx && hoveredImg.img === imgIdx;
+                                                                const isGridActive = activeGrid === idx;
+                                                                const imgSrc = typeof imgItem === 'string' ? imgItem : imgItem.image_url;
+                                                                const imgDesc = typeof imgItem === 'object' ? imgItem.description : '';
+                                                                const style = collageStyles[imgIdx % collageStyles.length] || collageStyles[0];
 
-                                                            const wrapperClass = `absolute transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer ${isImgHovered ? 'z-50' : 'z-10'}`;
-                                                            const wrapperStyle = {
-                                                                top: collageStyles[imgIdx].top,
-                                                                left: collageStyles[imgIdx].left,
-                                                                width: collageStyles[imgIdx].width,
-                                                                height: collageStyles[imgIdx].height,
-                                                                pointerEvents: 'none'
-                                                            };
+                                                                const wrapperClass = `absolute transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer ${isImgHovered ? 'z-50' : 'z-10'}`;
+                                                                const wrapperStyle = {
+                                                                    top: style.top,
+                                                                    left: style.left,
+                                                                    width: style.width,
+                                                                    height: style.height,
+                                                                    pointerEvents: isGridActive ? 'auto' : 'none'
+                                                                };
 
-                                                            if (isGridActive) {
-                                                                wrapperStyle.pointerEvents = 'auto';
-                                                            }
+                                                                const innerClass = `relative w-full h-full overflow-hidden rounded-md shadow-lg transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]`;
+                                                                const innerStyle = {
+                                                                    transform: `${style.transform} scale(${isImgHovered ? 1.8 : 1})`,
+                                                                    opacity: isImgHovered ? 1 : 0.1,
+                                                                    filter: isImgHovered ? 'blur(0px)' : 'blur(6px)',
+                                                                    boxShadow: isImgHovered ? '0 25px 50px -12px rgba(0, 0, 0, 0.8)' : 'none',
+                                                                    border: isImgHovered ? '1px solid rgba(255,255,255,0.3)' : 'none'
+                                                                };
 
-                                                            const innerClass = `relative w-full h-full overflow-hidden rounded-md shadow-lg transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]`;
-                                                            const innerStyle = {
-                                                                transform: `${collageStyles[imgIdx].transform} scale(${isImgHovered ? 1.8 : 1})`,
-                                                                opacity: isImgHovered ? 1 : 0.1,
-                                                                filter: isImgHovered ? 'blur(0px)' : 'blur(6px)',
-                                                                boxShadow: isImgHovered ? '0 25px 50px -12px rgba(0, 0, 0, 0.8)' : 'none',
-                                                                border: isImgHovered ? '1px solid rgba(255,255,255,0.3)' : 'none'
-                                                            };
-
-                                                            return (
-                                                                <TiltCard
-                                                                    key={imgIdx}
-                                                                    className={wrapperClass}
-                                                                    style={wrapperStyle}
-                                                                    tiltScale={1}
-                                                                    onMouseEnter={() => setHoveredImg({ sec: idx, img: imgIdx })}
-                                                                    onMouseLeave={() => setHoveredImg({ sec: null, img: null })}
-                                                                >
-                                                                    <div className={innerClass} style={innerStyle}>
-                                                                        <img
-                                                                            src={imgSrc}
-                                                                            className="cover-img w-full h-full object-cover"
-                                                                            loading="lazy"
-                                                                            alt=""
-                                                                        />
-                                                                    </div>
-                                                                </TiltCard>
-                                                            );
-                                                        })}
+                                                                return (
+                                                                    <TiltCard
+                                                                        key={imgItem.id || imgIdx}
+                                                                        className={wrapperClass}
+                                                                        style={wrapperStyle}
+                                                                        tiltScale={1}
+                                                                        onMouseEnter={() => setHoveredImg({ sec: idx, img: imgIdx })}
+                                                                        onMouseLeave={() => setHoveredImg({ sec: null, img: null })}
+                                                                    >
+                                                                        <div className={innerClass} style={innerStyle}>
+                                                                            <img
+                                                                                src={imgSrc}
+                                                                                className="cover-img w-full h-full object-cover"
+                                                                                loading="lazy"
+                                                                                alt={imgDesc || sec.title}
+                                                                            />
+                                                                        </div>
+                                                                    </TiltCard>
+                                                                );
+                                                            })
+                                                        ) : (
+                                                            <div className="flex items-center justify-center h-full w-full text-white/40 text-xs tracking-wider uppercase font-body">
+                                                                {sectionsLoading ? 'Loading images...' : 'No images available'}
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 </div>
                                             </div>
@@ -914,7 +967,7 @@ const Magazine = () => {
                     </div>
 
                     <div className="flex items-center justify-center gap-3 mt-7 mb-28">
-                        {SECTIONS_DATA.map((sec, idx) => (
+                        {sections.map((sec, idx) => (
                             <button
                                 key={sec.title}
                                 onClick={() => setActiveSection(idx)}
