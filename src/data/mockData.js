@@ -1,8 +1,3 @@
-import edition6 from "../assets/edition06.png";
-import edition4 from "../assets/edition05.png";
-import edition5 from "../assets/edition04.png";
-
-
 export const podcastList = [
     {
         id: 1,
@@ -27,29 +22,7 @@ export const podcastList = [
     }
 ];
 
-export const magazineList = [
-    {
-        id: 1,
-        title: "Impact Winter 2024",
-        issue: "Issue #12",
-        coverImage: edition5,
-        pdfLink: "/downloads/winter-2024.pdf"
-    },
-    {
-        id: 2,
-        title: "The Innovation Age",
-        issue: "Special Edition",
-        coverImage: edition6,
-        pdfLink: "/downloads/innovation.pdf"
-    },
-    {
-        id: 3,
-        title: "Sustainable Living",
-        issue: "Issue #11",
-        coverImage: edition4,
-        pdfLink: "/downloads/sustainable.pdf"
-    }
-];
+export const magazineList = [];
 
 export const eventList = [
     {

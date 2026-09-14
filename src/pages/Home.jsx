@@ -1,6 +1,9 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { magazineList, podcastList } from '../data/mockData';
+import { useNavigate } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
+import { podcastList } from '../data/mockData';
+import MagazineReader from '../components/MagazineReader';
 
 // ─── Font & Style Loader ───────────────────────────────────────────────────
 const FontLoader = () => (
@@ -266,7 +269,7 @@ const EXPLORE_PAGES = [
     {
         title: 'Magazines',
         description: 'Read our flagship editorial issues featuring campus stories and industry insights.',
-        link: '/magazines',
+        link: '/magazine',
         gradientFrom: '#232C97',
         gradientTo: '#1a1f6e',
         icon: (
@@ -315,15 +318,79 @@ const EXPLORE_PAGES = [
 
 // ─── Main Home Component ────────────────────────────────────────────────────
 const Home = () => {
-    const featuredMagazine = magazineList[0];
-    const previousMagazines = magazineList.slice(1, 3);
+    const navigate = useNavigate();
+    const [magazines, setMagazines] = useState([]);
+    const [loadingMagazines, setLoadingMagazines] = useState(true);
 
     const [previewMagazine, setPreviewMagazine] = useState(null);
+    const [selectedReaderMagazine, setSelectedReaderMagazine] = useState(null);
     const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
 
-    const handleOpenPreview = useCallback((mag) => setPreviewMagazine(mag), []);
+    const handleOpenReader = useCallback((mag) => {
+        if (mag) setSelectedReaderMagazine(mag);
+    }, []);
+    const handleCloseReader = useCallback(() => {
+        setSelectedReaderMagazine(null);
+    }, []);
+
+    const handleOpenPreview = useCallback((mag) => {
+        if (mag) setPreviewMagazine(mag);
+    }, []);
     const handleClosePreview = useCallback(() => setPreviewMagazine(null), []);
     const handleSelectPreviewEdition = useCallback((item) => setPreviewMagazine(item), []);
+
+    useEffect(() => {
+        const fetchMagazines = async () => {
+            try {
+                setLoadingMagazines(true);
+                const { data, error } = await supabase
+                    .from('magazines')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+
+                if (data && data.length > 0) {
+                    const mapped = data.map(item => {
+                        let formattedDate = 'Jan 2026';
+                        if (item.publish_date) {
+                            try {
+                                const [year, month] = item.publish_date.split('-');
+                                const d = new Date(parseInt(year, 10), parseInt(month, 10) - 1);
+                                formattedDate = d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+                            } catch {
+                                formattedDate = item.publish_date;
+                            }
+                        }
+
+                        return {
+                            id: item.id,
+                            title: item.title,
+                            issue: item.issue_name,
+                            summary: item.summary,
+                            coverImage: item.cover_image_url,
+                            pdfLink: item.pdf_link,
+                            date: formattedDate
+                        };
+                    });
+                    setMagazines(mapped);
+                } else {
+                    setMagazines([]);
+                }
+            } catch (err) {
+                console.error('Error fetching magazines for Home:', err.message);
+                setMagazines([]);
+            } finally {
+                setLoadingMagazines(false);
+            }
+        };
+
+        fetchMagazines();
+    }, []);
+
+    const featuredMagazine = magazines[0] || null;
+    const previousMagazines = magazines.slice(1, 3);
+    const previewList = previewMagazine ? getPreviewList(magazines, previewMagazine) : [];
 
     // Parallax mouse effect
     useEffect(() => {
@@ -354,8 +421,6 @@ const Home = () => {
         window.addEventListener('keydown', handleKey);
         return () => window.removeEventListener('keydown', handleKey);
     }, [previewMagazine]);
-
-    const previewList = previewMagazine ? getPreviewList(magazineList, previewMagazine) : [];
 
     // ─── Preview Portal ──────────────────────────────────────────────────
     const previewPortal = previewMagazine ? createPortal(
@@ -409,16 +474,19 @@ const Home = () => {
                         </p>
 
                         <Magnetic strength={10}>
-                            <a
-                                href="/magazines"
-                                className="focus-ring shine inline-flex items-center gap-2 text-xs text-white bg-[#232C97] px-7 py-3.5 rounded-[22px] hover:scale-105 active:scale-95 transition-all duration-300 uppercase tracking-widest font-body font-medium shadow-[0_15px_35px_-10px_rgba(35,44,151,0.4)]"
+                            <button
+                                onClick={() => {
+                                    handleClosePreview();
+                                    handleOpenReader(previewMagazine);
+                                }}
+                                className="focus-ring shine inline-flex items-center gap-2 text-xs text-white bg-[#232C97] px-7 py-3.5 rounded-[22px] hover:scale-105 active:scale-95 transition-all duration-300 uppercase tracking-widest font-body font-medium shadow-[0_15px_35px_-10px_rgba(35,44,151,0.4)] cursor-pointer"
                             >
-                                Open Digital Flipbook
+                                Read Issue
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                     <line x1="5" y1="12" x2="19" y2="12" />
                                     <polyline points="12 5 19 12 12 19" />
                                 </svg>
-                            </a>
+                            </button>
                         </Magnetic>
                     </div>
 
@@ -509,6 +577,7 @@ const Home = () => {
         <>
             <FontLoader />
             {previewPortal}
+            <MagazineReader magazine={selectedReaderMagazine} onClose={handleCloseReader} />
 
             <div className="w-full min-h-screen bg-[#FAFAFA] text-[#1D1D1D] flex flex-col font-body selection:bg-[#232C97] selection:text-white relative overflow-hidden">
 
@@ -579,8 +648,8 @@ const Home = () => {
                                         <div className="flex items-center gap-6">
                                             <Magnetic strength={14}>
                                                 <button
-                                                    onClick={() => handleOpenPreview(featuredMagazine)}
-                                                    className="focus-ring shine inline-flex items-center justify-center text-xs text-white bg-[#232C97] px-8 py-4 rounded-[22px] hover:scale-105 active:scale-95 transition-all duration-300 uppercase tracking-widest font-body font-medium shadow-[0_15px_35px_-10px_rgba(35,44,151,0.4)] whitespace-nowrap"
+                                                    onClick={() => featuredMagazine && handleOpenPreview(featuredMagazine)}
+                                                    className="focus-ring shine inline-flex items-center justify-center text-xs text-white bg-[#232C97] px-8 py-4 rounded-[22px] hover:scale-105 active:scale-95 transition-all duration-300 uppercase tracking-widest font-body font-medium shadow-[0_15px_35px_-10px_rgba(35,44,151,0.4)] whitespace-nowrap cursor-pointer"
                                                 >
                                                     Read Latest Issue
                                                 </button>
@@ -610,67 +679,92 @@ const Home = () => {
                         </div>
 
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-28">
-                            {/* Featured Issue - Primary Blue Card */}
-                            <div
-                                className="lg:col-span-8 relative rounded-[32px] overflow-hidden flex flex-col md:flex-row items-center group cursor-pointer bg-gradient-to-br from-[#232C97] to-[#1a1f6e] border border-white/10 shadow-[0_25px_60px_-15px_rgba(35,44,151,0.5)]"
-                                onClick={() => handleOpenPreview(featuredMagazine)}
-                            >
-                                {/* Soft White Ambient Glow */}
-                                <div className="absolute top-0 right-0 w-[60%] h-[100%] bg-white/5 blur-[100px] rounded-full pointer-events-none"></div>
-                                <div className="absolute bottom-0 left-0 w-[40%] h-[60%] bg-[#4A5BFF]/5 blur-[80px] rounded-full pointer-events-none"></div>
-
-                                <div className="relative z-10 w-full md:w-5/12 p-8 md:p-10 flex items-center justify-center">
-                                    <div className="w-full max-w-[260px] aspect-[3/4] rounded-xl shadow-[0_20px_50px_-10px_rgba(0,0,0,0.5)] overflow-hidden border border-white/20 transform transition-transform duration-700 group-hover:scale-[1.02]">
-                                        <img src={featuredMagazine.coverImage} alt={featuredMagazine.title} className="w-full h-full object-cover cover-img" />
-                                    </div>
-                                </div>
-
-                                <div className="relative z-10 w-full md:w-7/12 flex flex-col items-start p-8 md:p-10 md:pl-4">
-                                    <span className="bg-white/10 text-white backdrop-blur-md px-4 py-1.5 rounded-full text-[10px] tracking-[0.2em] font-semibold uppercase border border-white/20 mb-6 font-body">
-                                        NEW RELEASE &bull; {featuredMagazine.issue || "Vol. 1"}
-                                    </span>
-                                    <h2 className="font-display text-3xl md:text-[2.5rem] font-semibold text-white leading-tight mb-4 tracking-tight">
-                                        {featuredMagazine.title}
-                                    </h2>
-                                    <p className="text-white/70 text-sm md:text-base font-light leading-relaxed mb-8 font-body max-w-md">
-                                        Experience the design patterns, exclusive student profiles, and technical writing curated completely by the media unit. Dive into our flagship editorial.
-                                    </p>
-                                    <span
-                                        className="inline-flex items-center gap-3 text-xs text-[#232C97] bg-white px-6 py-3 rounded-[22px] hover:bg-gray-100 hover:scale-105 transition-all duration-300 uppercase tracking-widest font-bold font-body shadow-lg cursor-pointer"
-                                    >
-                                        Read Issue
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                            <line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline>
-                                        </svg>
-                                    </span>
-                                </div>
-                            </div>
-
-                            {/* Previous Issues Column - Deep Blue Cards */}
-                            <div className="lg:col-span-4 flex flex-col gap-6">
-                                {previousMagazines.map((mag) => (
+                            {featuredMagazine ? (
+                                <>
+                                    {/* Featured Issue - Primary Blue Card */}
                                     <div
-                                        key={mag.id}
-                                        onClick={() => handleOpenPreview(mag)}
-                                        className="flex-1 rounded-[24px] bg-gradient-to-br from-[#2d38b5] to-[#1a237e] border border-white/10 p-6 flex items-center gap-6 shadow-[0_8px_24px_-8px_rgba(35,44,151,0.4)] hover:shadow-[0_16px_40px_-12px_rgba(35,44,151,0.6)] hover:border-white/20 transition-all duration-500 group cursor-pointer min-h-[220px]"
+                                        className="lg:col-span-8 relative rounded-[32px] overflow-hidden flex flex-col md:flex-row items-center group cursor-pointer bg-gradient-to-br from-[#232C97] to-[#1a1f6e] border border-white/10 shadow-[0_25px_60px_-15px_rgba(35,44,151,0.5)]"
+                                        onClick={() => handleOpenPreview(featuredMagazine)}
                                     >
-                                        <div className="w-24 aspect-[3/4] rounded-lg overflow-hidden shadow-lg border border-white/10 flex-shrink-0 transform transition-transform duration-500 group-hover:scale-105 group-hover:rotate-1">
-                                            <img src={mag.coverImage} alt={mag.title} className="w-full h-full object-cover" />
+                                        {/* Soft White Ambient Glow */}
+                                        <div className="absolute top-0 right-0 w-[60%] h-[100%] bg-white/5 blur-[100px] rounded-full pointer-events-none"></div>
+                                        <div className="absolute bottom-0 left-0 w-[40%] h-[60%] bg-[#4A5BFF]/5 blur-[80px] rounded-full pointer-events-none"></div>
+
+                                        <div className="relative z-10 w-full md:w-5/12 p-8 md:p-10 flex items-center justify-center">
+                                            <div className="w-full max-w-[260px] aspect-[3/4] rounded-xl shadow-[0_20px_50px_-10px_rgba(0,0,0,0.5)] overflow-hidden border border-white/20 transform transition-transform duration-700 group-hover:scale-[1.02]">
+                                                <img src={featuredMagazine.coverImage} alt={featuredMagazine.title} className="w-full h-full object-cover cover-img" />
+                                            </div>
                                         </div>
-                                        <div className="flex flex-col justify-center">
-                                            <span className="text-white/50 text-[9px] tracking-widest uppercase font-semibold mb-2 block font-body">
-                                                Archive &bull; {mag.issue || "Previous"}
+
+                                        <div className="relative z-10 w-full md:w-7/12 flex flex-col items-start p-8 md:p-10 md:pl-4">
+                                            <span className="bg-white/10 text-white backdrop-blur-md px-4 py-1.5 rounded-full text-[10px] tracking-[0.2em] font-semibold uppercase border border-white/20 mb-6 font-body">
+                                                NEW RELEASE &bull; {featuredMagazine.issue || "Vol. 1"}
                                             </span>
-                                            <h4 className="font-display text-xl font-semibold text-white group-hover:text-blue-200 transition-colors leading-snug mb-2">
-                                                {mag.title}
-                                            </h4>
-                                            <span className="text-xs text-blue-300/70 font-light group-hover:text-blue-200 transition-colors font-body">
-                                                View Edition &rarr;
+                                            <h2 className="font-display text-3xl md:text-[2.5rem] font-semibold text-white leading-tight mb-4 tracking-tight">
+                                                {featuredMagazine.title}
+                                            </h2>
+                                            <p className="text-white/70 text-sm md:text-base font-light leading-relaxed mb-8 font-body max-w-md line-clamp-3">
+                                                {getMagazineSummary(featuredMagazine)}
+                                            </p>
+                                            <span
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleOpenPreview(featuredMagazine);
+                                                }}
+                                                className="inline-flex items-center gap-3 text-xs text-[#232C97] bg-white px-6 py-3 rounded-[22px] hover:bg-gray-100 hover:scale-105 transition-all duration-300 uppercase tracking-widest font-bold font-body shadow-lg cursor-pointer"
+                                            >
+                                                Read Issue
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                    <line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline>
+                                                </svg>
                                             </span>
                                         </div>
                                     </div>
-                                ))}
-                            </div>
+
+                                    {/* Previous Issues Column - Deep Blue Cards */}
+                                    <div className="lg:col-span-4 flex flex-col gap-6">
+                                        {previousMagazines.length > 0 ? (
+                                            previousMagazines.map((mag) => (
+                                                <div
+                                                    key={mag.id}
+                                                    onClick={() => handleOpenPreview(mag)}
+                                                    className="flex-1 rounded-[24px] bg-gradient-to-br from-[#2d38b5] to-[#1a1f6e] border border-white/10 p-6 flex items-center gap-6 shadow-[0_8px_24px_-8px_rgba(35,44,151,0.4)] hover:shadow-[0_16px_40px_-12px_rgba(35,44,151,0.6)] hover:border-white/20 transition-all duration-500 group cursor-pointer min-h-[220px]"
+                                                >
+                                                    <div className="w-24 aspect-[3/4] rounded-lg overflow-hidden shadow-lg border border-white/10 flex-shrink-0 transform transition-transform duration-500 group-hover:scale-105 group-hover:rotate-1">
+                                                        <img src={mag.coverImage} alt={mag.title} className="w-full h-full object-cover" />
+                                                    </div>
+                                                    <div className="flex flex-col justify-center">
+                                                        <span className="text-white/50 text-[9px] tracking-widest uppercase font-semibold mb-2 block font-body">
+                                                            Archive &bull; {mag.issue || "Previous"}
+                                                        </span>
+                                                        <h4 className="font-display text-xl font-semibold text-white group-hover:text-blue-200 transition-colors leading-snug mb-2">
+                                                            {mag.title}
+                                                        </h4>
+                                                        <span className="text-xs text-blue-300/70 font-light group-hover:text-blue-200 transition-colors font-body">
+                                                            View Edition &rarr;
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <div className="flex-1 rounded-[24px] bg-gradient-to-br from-[#2d38b5]/40 to-[#1a1f6e]/40 border border-white/10 p-6 flex items-center justify-center text-white/50 text-sm font-body min-h-[220px]">
+                                                More editions coming soon
+                                            </div>
+                                        )}
+                                    </div>
+                                </>
+                            ) : (
+                                <div className="col-span-full py-20 flex flex-col items-center justify-center bg-[#232C97]/5 rounded-[24px] border border-[#232C97]/10">
+                                    {loadingMagazines ? (
+                                        <div className="flex items-center gap-3 text-[#232C97]/70 font-body text-sm">
+                                            <div className="w-5 h-5 border-2 border-[#232C97] border-t-transparent rounded-full animate-spin"></div>
+                                            Loading publications...
+                                        </div>
+                                    ) : (
+                                        <p className="text-[#666666] font-light tracking-wider">No publications currently available.</p>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     </Reveal>
 

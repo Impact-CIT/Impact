@@ -1,16 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { createPortal } from 'react-dom';
+import { useSearchParams, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import { magazineList as mockMagazines } from '../data/mockData';
-import HTMLFlipBook from 'react-pageflip';
-import { Document, Page, pdfjs } from 'react-pdf';
+import MagazineReader from '../components/MagazineReader';
 
 // ASSET IMPORTS
-import mag1Pdf from '../assets/MAG1.pdf';
 import lumosLogo from '../assets/lumos_white.png';
-
-// Initialize PDFJS Worker
-pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 const FontLoader = () => (
     <>
@@ -398,38 +392,14 @@ const SECTIONS_DATA = [
     },
 ];
 
-const PdfPage = React.forwardRef(({ pageNumber, width, ...props }, ref) => (
-    <div
-        ref={ref}
-        {...props}
-        className={`pdf-page-container ${props.className || ''}`}
-        style={{
-            ...props.style,
-            backgroundColor: 'white',
-            position: 'relative',
-            overflow: 'hidden',
-        }}
-    >
-        <Page
-            pageNumber={pageNumber}
-            width={width}
-            renderTextLayer={false}
-            renderAnnotationLayer={false}
-            loading={<div style={{ width: '100%', height: '100%', background: '#FAFAFA' }} />}
-        />
-    </div>
-));
-PdfPage.displayName = 'PdfPage';
-
 const Magazine = () => {
+    const [searchParams, setSearchParams] = useSearchParams();
+    const location = useLocation();
+
     const [magazines, setMagazines] = useState([]);
     const [loading, setLoading] = useState(true);
 
     const [selectedMagazine, setSelectedMagazine] = useState(null);
-    const [currentPage, setCurrentPage] = useState(1);
-    const [totalPageCount, setTotalPageCount] = useState(48);
-    const [zoomLevel, setZoomLevel] = useState(100);
-    const [viewMode, setViewMode] = useState('double');
 
     const [sections, setSections] = useState(SECTIONS_DATA);
     const [sectionsLoading, setSectionsLoading] = useState(true);
@@ -438,23 +408,6 @@ const Magazine = () => {
     const [activeGrid, setActiveGrid] = useState(null);
 
     const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-
-    const flipBookRef = useRef(null);
-    const [pdfPageWidth, setPdfPageWidth] = useState(540);
-
-    useEffect(() => {
-        const updateWidth = () => {
-            const screenW = window.innerWidth;
-            if (screenW >= 1400) setPdfPageWidth(680);
-            else if (screenW >= 1200) setPdfPageWidth(600);
-            else if (screenW >= 900) setPdfPageWidth(520);
-            else if (screenW >= 600) setPdfPageWidth(420);
-            else setPdfPageWidth(340);
-        };
-        updateWidth();
-        window.addEventListener('resize', updateWidth);
-        return () => window.removeEventListener('resize', updateWidth);
-    }, []);
 
     useEffect(() => {
         const handleGlobalMouseMove = (e) => {
@@ -471,23 +424,17 @@ const Magazine = () => {
         return () => window.removeEventListener('mousemove', handleGlobalMouseMove);
     }, []);
 
-    const onDocumentLoadSuccess = ({ numPages }) => setTotalPageCount(numPages);
-    const onPageFlip = (e) => setCurrentPage(e.data + 1);
-
-    const handleNextPage = () => flipBookRef.current?.pageFlip().flipNext();
-    const handlePrevPage = () => flipBookRef.current?.pageFlip().flipPrev();
-
-    const handleSliderChange = (e) => {
-        const pageNum = parseInt(e.target.value, 10);
-        setCurrentPage(pageNum);
-        flipBookRef.current?.pageFlip().turnToPage(pageNum - 1);
-    };
-
-    const handleCloseReader = useCallback(() => setSelectedMagazine(null), []);
+    const handleCloseReader = useCallback(() => {
+        setSelectedMagazine(null);
+        if (searchParams.get('read')) {
+            const newParams = new URLSearchParams(searchParams);
+            newParams.delete('read');
+            setSearchParams(newParams, { replace: true });
+        }
+    }, [searchParams, setSearchParams]);
 
     const handleOpenReader = useCallback((item) => {
-        setSelectedMagazine({ ...item, pdfLink: mag1Pdf });
-        setCurrentPage(1);
+        setSelectedMagazine(item);
     }, []);
 
     useEffect(() => {
@@ -502,21 +449,35 @@ const Magazine = () => {
                 if (error) throw error;
 
                 if (data && data.length > 0) {
-                    const mappedData = data.map(item => ({
-                        id: item.id,
-                        title: item.title,
-                        issue: item.issue_name,
-                        coverImage: item.cover_image_url,
-                        pdfLink: item.pdf_link,
-                        date: item.publish_date || "Jan 2026"
-                    }));
+                    const mappedData = data.map(item => {
+                        let formattedDate = 'Jan 2026';
+                        if (item.publish_date) {
+                            try {
+                                const [year, month] = item.publish_date.split('-');
+                                const d = new Date(parseInt(year, 10), parseInt(month, 10) - 1);
+                                formattedDate = d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+                            } catch {
+                                formattedDate = item.publish_date;
+                            }
+                        }
+
+                        return {
+                            id: item.id,
+                            title: item.title,
+                            issue: item.issue_name,
+                            summary: item.summary,
+                            coverImage: item.cover_image_url,
+                            pdfLink: item.pdf_link,
+                            date: formattedDate
+                        };
+                    });
                     setMagazines(mappedData);
                 } else {
-                    setMagazines(mockMagazines);
+                    setMagazines([]);
                 }
             } catch (err) {
-                console.error('Error fetching magazines:', err.message);
-                setMagazines(mockMagazines);
+                console.error('Error fetching magazines from Supabase:', err.message);
+                setMagazines([]);
             } finally {
                 setLoading(false);
             }
@@ -524,6 +485,24 @@ const Magazine = () => {
 
         fetchMagazines();
     }, []);
+
+    useEffect(() => {
+        const readParam = searchParams.get('read') || location.state?.openMagazineId;
+        if (readParam && magazines && magazines.length > 0) {
+            let target = null;
+            if (readParam === 'latest' || readParam === 'true') {
+                target = magazines[0];
+            } else {
+                target = magazines.find(m => m.id === readParam) || magazines[0];
+            }
+            if (target) {
+                handleOpenReader(target);
+            }
+        } else if (location.hash === '#editions-archive') {
+            const el = document.getElementById('editions-archive');
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+        }
+    }, [searchParams, location.state, location.hash, magazines, handleOpenReader]);
 
     useEffect(() => {
         const fetchExploreSections = async () => {
@@ -591,117 +570,6 @@ const Magazine = () => {
         );
     }
 
-    const readerPortal = selectedMagazine ? createPortal(
-        <div
-            style={{
-                position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999,
-                display: 'flex', flexDirection: 'column', background: '#FAFAFA', color: '#1D1D1D',
-                userSelect: 'none', overflow: 'hidden', fontFamily: 'Inter, system-ui, sans-serif',
-            }}
-        >
-            <div style={{ width: '100%', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', background: '#FFFFFF', overflow: 'auto' }}>
-                <button
-                    onClick={handleCloseReader}
-                    style={{
-                        position: 'absolute', top: '24px', left: '24px',
-                        background: 'rgba(35,44,151,0.05)', backdropFilter: 'blur(12px)',
-                        color: '#232C97', padding: '10px 20px', borderRadius: '9999px',
-                        border: '1px solid rgba(35,44,151,0.15)', fontSize: '11px',
-                        letterSpacing: '0.2em', textTransform: 'uppercase', fontWeight: 500,
-                        cursor: 'pointer', zIndex: 50, display: 'flex', alignItems: 'center',
-                        gap: '8px', transition: 'all 0.3s',
-                    }}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(35,44,151,0.1)'; e.currentTarget.style.color = '#1a1f6e'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(35,44,151,0.05)'; e.currentTarget.style.color = '#232C97'; }}
-                >
-                    <span style={{ fontSize: '18px', lineHeight: 1 }}>&times;</span> Close Reader
-                </button>
-
-                <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-                    <div style={{ width: '70%', height: '70%', background: '#232C97', opacity: 0.03, filter: 'blur(150px)', borderRadius: '50%' }} />
-                </div>
-
-                <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'transform 0.3s ease-out', zIndex: 10, transform: `scale(${zoomLevel / 100})` }}>
-                    <Document
-                        file={selectedMagazine.pdfLink}
-                        onLoadSuccess={onDocumentLoadSuccess}
-                        loading={
-                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', color: 'rgba(35,44,151,0.6)' }}>
-                                <div className="animate-spin" style={{ width: '40px', height: '40px', borderRadius: '50%', borderTop: '2px solid #232C97', borderBottom: '2px solid #232C97', borderLeft: '2px solid transparent', borderRight: '2px solid transparent' }} />
-                                <p style={{ fontSize: '11px', letterSpacing: '0.2em', textTransform: 'uppercase', fontWeight: 300 }}>Loading Publication...</p>
-                            </div>
-                        }
-                    >
-                        <HTMLFlipBook
-                            key={viewMode}
-                            ref={flipBookRef}
-                            width={pdfPageWidth}
-                            height={Math.round(pdfPageWidth * 1.3)}
-                            size="fixed"
-                            minWidth={320}
-                            maxWidth={900}
-                            minHeight={400}
-                            maxHeight={1400}
-                            showCover={viewMode === 'double'}
-                            usePortrait={viewMode === 'single'}
-                            startPage={currentPage - 1}
-                            mobileScrollSupport={true}
-                            onFlip={onPageFlip}
-                            className="shadow-[0_30px_100px_rgba(35,44,151,0.15)] rounded-sm overflow-hidden"
-                        >
-                            {Array.from({ length: totalPageCount }, (_, index) => (
-                                <PdfPage key={index} pageNumber={index + 1} width={pdfPageWidth} />
-                            ))}
-                        </HTMLFlipBook>
-                    </Document>
-                </div>
-            </div>
-
-            <div style={{ width: '100%', height: '64px', background: '#FFFFFF', borderTop: '1px solid rgba(35,44,151,0.1)', padding: '0 32px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px', userSelect: 'none', zIndex: 20, flexShrink: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', color: '#666666', letterSpacing: '0.15em', fontFamily: 'Inter, sans-serif', fontSize: '13px', minWidth: '140px', textTransform: 'uppercase' }}>
-                    Page <span style={{ marginLeft: '8px', color: '#232C97', fontFamily: 'Inter, sans-serif', letterSpacing: 'normal' }}>({currentPage} / {totalPageCount})</span>
-                </div>
-                <div style={{ flex: 1, maxWidth: '42rem', padding: '0 32px', display: 'flex', alignItems: 'center', position: 'relative' }}>
-                    <input
-                        type="range" min="1" max={totalPageCount} value={currentPage} step="1"
-                        onChange={handleSliderChange}
-                        style={{ width: '100%', height: '4px', borderRadius: '8px', appearance: 'none', cursor: 'pointer', outline: 'none', background: `linear-gradient(to right, #232C97 0%, #232C97 ${((currentPage - 1) / (totalPageCount - 1)) * 100}%, #E0E0E0 ${((currentPage - 1) / (totalPageCount - 1)) * 100}%, #E0E0E0 100%)` }}
-                    />
-                    <style>{`
-                        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 14px; width: 14px; border-radius: 50%; background: #232C97; cursor: pointer; box-shadow: 0 0 10px rgba(35,44,151,0.3); transition: transform 0.2s; }
-                        input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.3); box-shadow: 0 0 12px rgba(35,44,151,0.6); }
-                    `}</style>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '32px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px', color: '#232C97' }}>
-                        <button onClick={handlePrevPage} disabled={currentPage === 1} style={{ background: 'none', border: 'none', color: 'inherit', fontSize: '14px', padding: '4px', cursor: 'pointer', opacity: currentPage === 1 ? 0.2 : 1, transition: 'opacity 0.3s' }}>&#9664;</button>
-                        <button onClick={handleNextPage} disabled={currentPage >= totalPageCount} style={{ background: 'none', border: 'none', color: 'inherit', fontSize: '14px', padding: '4px', cursor: 'pointer', opacity: currentPage >= totalPageCount ? 0.2 : 1, transition: 'opacity 0.3s' }}>&#9654;</button>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px', borderLeft: '1px solid rgba(35,44,151,0.1)', paddingLeft: '24px', height: '24px' }}>
-                        <button onClick={() => setViewMode('single')} style={{ padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', background: 'none', border: 'none', opacity: viewMode === 'single' ? 1 : 0.3, transition: 'all 0.3s' }} title="Single Page View">
-                            <div style={{ width: '12px', height: '22px', border: '2px solid #232C97', borderRadius: '2px' }} />
-                        </button>
-                        <button onClick={() => setViewMode('double')} style={{ padding: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', background: 'none', border: 'none', opacity: viewMode === 'double' ? 1 : 0.3, transition: 'all 0.3s' }} title="Double Page Spread View">
-                            <div style={{ display: 'flex', gap: '2px' }}>
-                                <div style={{ width: '9px', height: '22px', border: '2px solid #232C97', borderRadius: '2px' }} />
-                                <div style={{ width: '9px', height: '22px', border: '2px solid #232C97', borderRadius: '2px' }} />
-                            </div>
-                        </button>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px', borderLeft: '1px solid rgba(35,44,151,0.1)', paddingLeft: '24px', height: '24px' }}>
-                        <button onClick={() => setZoomLevel(z => Math.max(60, z - 10))} style={{ width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.6, cursor: 'pointer', background: 'none', border: 'none', color: '#232C97', transition: 'all 0.3s' }}>
-                            <div style={{ width: '18px', height: '18px', border: '2px solid #232C97', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', fontWeight: 'bold', paddingBottom: '2px' }}>-</div>
-                        </button>
-                        <button onClick={() => setZoomLevel(z => Math.min(140, z + 10))} style={{ width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.6, cursor: 'pointer', background: 'none', border: 'none', color: '#232C97', transition: 'all 0.3s' }}>
-                            <div style={{ width: '18px', height: '18px', border: '2px solid #232C97', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', fontWeight: 'bold', paddingBottom: '1px' }}>+</div>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>,
-        document.body
-    ) : null;
-
     const collageStyles = [
         { top: '0%', left: '0%', width: '45%', height: '65%', transform: 'rotate(-4deg)' },
         { top: '5%', left: '35%', width: '35%', height: '55%', transform: 'rotate(3deg)' },
@@ -713,7 +581,7 @@ const Magazine = () => {
     return (
         <>
             <FontLoader />
-            {readerPortal}
+            <MagazineReader magazine={selectedMagazine} onClose={handleCloseReader} />
 
             <div className="w-full min-h-screen bg-[#FAFAFA] text-[#1D1D1D] flex flex-col font-body selection:bg-[#232C97] selection:text-white relative overflow-hidden">
 
@@ -791,12 +659,19 @@ const Magazine = () => {
 
                                         <div className="flex items-center gap-8">
                                             <Magnetic strength={14}>
-                                                <a
-                                                    href="#editions-archive"
+                                                <button
+                                                    onClick={() => {
+                                                        if (magazines && magazines.length > 0) {
+                                                            handleOpenReader(magazines[0]);
+                                                        } else {
+                                                            const el = document.getElementById('editions-archive');
+                                                            if (el) el.scrollIntoView({ behavior: 'smooth' });
+                                                        }
+                                                    }}
                                                     className="focus-ring inline-flex items-center justify-center text-xs text-white bg-[#232C97] px-8 py-4 rounded-[22px] hover:scale-105 active:scale-95 transition-all duration-300 uppercase tracking-widest font-body font-medium shadow-[0_15px_35px_-10px_rgba(35,44,151,0.4)] whitespace-nowrap"
                                                 >
                                                     Read Latest Issue
-                                                </a>
+                                                </button>
                                             </Magnetic>
                                             <img
                                                 src={lumosLogo}
@@ -1053,8 +928,8 @@ const Magazine = () => {
                                                 <h2 className="text-[30px] font-accent font-bold text-[#232C97] m-0 p-0 leading-snug group-hover:text-[#1a1f6e] transition-colors duration-300">
                                                     {item.title || 'Untitled Issue'}
                                                 </h2>
-                                                <p className="text-[#666666] text-[16px] tracking-wide mt-2 font-light">
-                                                    Ft. Team Impact
+                                                <p className="text-[#666666] text-[15px] tracking-wide mt-2 font-light line-clamp-2">
+                                                    {item.summary || 'Ft. Team Impact'}
                                                 </p>
                                             </div>
                                         </div>
