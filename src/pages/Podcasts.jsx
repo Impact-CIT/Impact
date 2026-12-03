@@ -1,16 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { podcastList as mockPodcasts } from '../data/mockData';
-import impactLogo from '../assets/Impact Main Logo.png';
-import earbud22 from '../assets/earbud 2 2.svg';
-import earbud4 from '../assets/earbud 4.svg';
-import component17 from '../assets/Component 17.png';
 import HeroVisualizer from '../components/HeroVisualizer';
 import '../styles/podcast.css';
 
 const Podcasts = () => {
     const [podcasts, setPodcasts] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
     const [visibleCount, setVisibleCount] = useState(6);
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -27,39 +23,21 @@ const Podcasts = () => {
 
                 if (error) throw error;
 
-                if (data && data.length > 0) {
-                    const mappedData = data.map(item => {
-                        let formattedDate = 'Nov 19, 2025';
-                        if (item.created_at) {
-                            try {
-                                formattedDate = new Date(item.created_at).toLocaleDateString('en-US', {
-                                    month: 'short',
-                                    day: 'numeric',
-                                    year: 'numeric'
-                                });
-                            } catch (e) {
-                                // Fallback
-                            }
-                        }
-                        return {
-                            id: item.id,
-                            title: item.title,
-                            host: item.host,
-                            description: item.description || '',
-                            image: item.image_url,
-                            link: item.audio_link,
-                            duration: item.duration,
-                            date: formattedDate
-                        };
-                    });
-                    setPodcasts(mappedData);
-                } else {
-                    // Fallback if table is empty
-                    setPodcasts(mockPodcasts);
-                }
+                setPodcasts((data || []).map(item => ({
+                    id: item.id,
+                    title: item.title,
+                    host: item.host,
+                    description: item.description,
+                    image: item.image_url,
+                    link: item.audio_link,
+                    duration: item.duration,
+                    date: item.created_at && !Number.isNaN(Date.parse(item.created_at))
+                        ? new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                        : null
+                })));
             } catch (err) {
                 console.error('Error fetching podcasts:', err.message);
-                setPodcasts(mockPodcasts);
+                setLoadError(true);
             } finally {
                 setLoading(false);
             }
@@ -110,17 +88,17 @@ const Podcasts = () => {
                         <h1 className="pod-hero-title">
                             Where ideas make an
                             <span className="pod-hero-title-accent"> impact</span>
-                            <img src={component17} alt="" className="pod-hero-icon" />
+
                         </h1>
                         <div className="pod-hero-title-underline" />
 
                         <div className="pod-hero-actions">
-                            <button className="pod-listen-btn">
+                            <a href="#podcast-list" className="pod-listen-btn">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style={{ marginRight: '4px' }}>
                                     <polygon points="5 3 19 12 5 21 5 3" />
                                 </svg>
                                 Listen Now
-                            </button>
+                            </a>
 
                             {/* Spotify Icon */}
                             <a href="https://open.spotify.com/show/4RQebAafH7EnYFVUi6JRPW?si=82720ad7fbd1413f" target="_blank" rel="noopener noreferrer" className="pod-social-link">
@@ -140,9 +118,7 @@ const Podcasts = () => {
 
                     {/* Right Side - Logo Card */}
                     <div className="pod-hero-right">
-                        <div className="pod-logo-card">
-                            <img src={impactLogo} alt="Impact Logo" className="pod-logo-img" />
-                        </div>
+                        <div className="pod-logo-card"><span className="pod-logo-img">IMPACT</span></div>
                     </div>
                 </div>
             </section>
@@ -155,24 +131,13 @@ const Podcasts = () => {
             </div>
 
             {/* ────── Latest Podcasts Section ────── */}
-            <section className="pod-section">
+            <section id="podcast-list" className="pod-section">
                 <div className="pod-list-header">
                     <div>
                         {/* Top line and earbuds row */}
                         <div className="pod-earbud-row">
                             <div className="pod-accent-line" />
-                            <div className="pod-earbuds">
-                                <img
-                                    src={earbud4}
-                                    alt="Earbud Left"
-                                    className="pod-earbud pod-earbud--left"
-                                />
-                                <img
-                                    src={earbud22}
-                                    alt="Earbud Right"
-                                    className="pod-earbud pod-earbud--right"
-                                />
-                            </div>
+
                         </div>
                         <h2 className="pod-list-title">
                             Latest podcasts
@@ -212,7 +177,7 @@ const Podcasts = () => {
                         filteredPodcasts.slice(0, visibleCount).map((podcast) => (
                             <a
                                 key={podcast.id}
-                                href={podcast.link || '#'}
+                                href={podcast.link || undefined}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="pod-card"
@@ -220,11 +185,7 @@ const Podcasts = () => {
                                 {/* Image */}
                                 <div className="pod-card-img-wrap">
                                     <div className="pod-card-img-inner">
-                                        <img
-                                            src={podcast.image}
-                                            alt={podcast.title}
-                                            className="pod-card-img"
-                                        />
+                                        {podcast.image && <img src={podcast.image} alt={podcast.title || 'Podcast cover'} className="pod-card-img" />}
                                         {/* Play overlay */}
                                         <div className="pod-card-play">
                                             <svg width="20" height="20" viewBox="0 0 24 24" fill="#5C6BC0">
@@ -238,23 +199,19 @@ const Podcasts = () => {
                                 <div className="pod-card-content">
                                     {/* Metadata Row */}
                                     <div className="pod-card-meta">
-                                        <div className="pod-card-duration">
-                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                                <polygon points="5 3 19 12 5 21 5 3" />
-                                            </svg>
-                                            <span>{podcast.duration || '9 min'}</span>
-                                        </div>
-                                        <span className="pod-card-dot">•</span>
-                                        <span className="pod-card-date">{podcast.date || 'Nov 19, 2025'}</span>
+                                        {podcast.duration && <div className="pod-card-duration">{podcast.duration}</div>}
+                                        {podcast.duration && podcast.date && <span className="pod-card-dot">•</span>}
+                                        {podcast.date && <span className="pod-card-date">{podcast.date}</span>}
                                     </div>
 
                                     <h3 className="pod-card-title">
                                         {podcast.title}
                                     </h3>
 
+                                    {podcast.description && <p className="pod-card-description">{podcast.description}</p>}
                                     <div className="pod-card-host-wrap">
                                         <p className="pod-card-host">
-                                            {podcast.host || 'Impact Creator'}
+                                            {podcast.host}
                                         </p>
                                     </div>
                                 </div>
@@ -267,16 +224,11 @@ const Podcasts = () => {
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                                 </svg>
                             </div>
-                            <h3 className="pod-empty-title">No podcasts match your search</h3>
+                            <h3 className="pod-empty-title">{loadError ? 'Unable to load podcasts' : searchQuery ? 'No podcasts match your search' : 'No podcasts available yet'}</h3>
                             <p className="pod-empty-desc">
-                                We couldn't find any episodes matching "{searchQuery}". Try checking for spelling errors or search for other hosts or topics.
+                                {loadError ? 'Please try again later.' : searchQuery ? 'Try another search term.' : 'Check back soon for new episodes.'}
                             </p>
-                            <button
-                                onClick={() => setSearchQuery('')}
-                                className="pod-empty-btn"
-                            >
-                                Clear search query
-                            </button>
+                            {searchQuery && <button onClick={() => setSearchQuery('')} className="pod-empty-btn">Clear search query</button>}
                         </div>
                     )}
                 </div>
