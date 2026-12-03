@@ -629,3 +629,7 @@
         max-width: 100%;
     }
 }
+
+/* Text mark while editorial artwork is sourced from Supabase. */
+.pod-logo-img { display: flex; align-items: center; justify-content: center; font: 700 clamp(28px, 5vw, 64px) Inter, sans-serif; letter-spacing: .12em; color: #232C97; }
+.pod-card-description { margin: 8px 0; color: #596275; font-size: 14px; line-height: 1.5; }
