@@ -1,58 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import impactLogo from '../assets/Impact Main Logo.png';
-import eventCollab from '../assets/life-at-impact/event_collaboration.png';
-import btsPodcast from '../assets/life-at-impact/bts_podcast.png';
-import communityMeetup from '../assets/life-at-impact/community_meetup.png';
-import btsProduction from '../assets/life-at-impact/bts_production.png';
-import outdoorCelebration from '../assets/life-at-impact/outdoor_celebration.png';
-import brainstormSession from '../assets/life-at-impact/brainstorm_session.png';
+import { supabase } from '../lib/supabase';
 import '../styles/life-at-impact.css';
-
-/* ───────── gallery data ───────── */
-const galleryItems = [
-    {
-        id: 1,
-        image: eventCollab,
-        title: 'Late Night Planning Sessions',
-        category: 'Team Life',
-        span: 'tall',
-    },
-    {
-        id: 2,
-        image: btsPodcast,
-        title: 'Podcast Recording Day',
-        category: 'Behind the Scenes',
-        span: 'normal',
-    },
-    {
-        id: 3,
-        image: communityMeetup,
-        title: 'The Crowd We Built',
-        category: 'Candid',
-        span: 'wide',
-    },
-    {
-        id: 4,
-        image: btsProduction,
-        title: 'Setting Up the Stage',
-        category: 'Behind the Scenes',
-        span: 'normal',
-    },
-    {
-        id: 5,
-        image: outdoorCelebration,
-        title: 'Post-Event Celebrations',
-        category: 'Team Life',
-        span: 'tall',
-    },
-    {
-        id: 6,
-        image: brainstormSession,
-        title: 'Strategy Whiteboard Wars',
-        category: 'Behind the Scenes',
-        span: 'normal',
-    },
-];
 
 /* ───────── values data ───────── */
 const values = [
@@ -146,12 +94,32 @@ const timeline = [
 /* ───────── main component ───────── */
 const LifeAtImpact = () => {
     const [activeFilter, setActiveFilter] = useState('All');
+    const [galleryItems, setGalleryItems] = useState([]);
+    const [galleryLoading, setGalleryLoading] = useState(true);
     const [lightboxImage, setLightboxImage] = useState(null);
     const [visibleItems, setVisibleItems] = useState(new Set());
     const observerRefs = useRef([]);
 
     useEffect(() => {
         document.title = 'Life at Impact — Behind the Scenes';
+        const fetchGallery = async () => {
+            try {
+                const { data, error } = await supabase.from('life_at_impact_gallery').select('*').order('created_at', { ascending: false });
+                if (error) throw error;
+                setGalleryItems((data || []).filter(item => item.image_url).map(item => ({
+                    id: item.id,
+                    image: item.image_url,
+                    title: item.title,
+                    category: item.category,
+                    span: item.span
+                })));
+            } catch (error) {
+                console.error('Error fetching Life at Impact gallery:', error);
+            } finally {
+                setGalleryLoading(false);
+            }
+        };
+        fetchGallery();
     }, []);
 
     /* intersection observer for scroll-reveal */
@@ -168,14 +136,14 @@ const LifeAtImpact = () => {
         );
         observerRefs.current.forEach(el => el && observer.observe(el));
         return () => observer.disconnect();
-    }, [activeFilter]);
+    }, [activeFilter, galleryItems]);
 
     const filtered =
         activeFilter === 'All'
             ? galleryItems
             : galleryItems.filter(item => item.category === activeFilter);
 
-    const filters = ['All', 'Behind the Scenes', 'Team Life', 'Candid'];
+    const filters = ['All', ...new Set(galleryItems.map(item => item.category).filter(Boolean))];
 
     return (
         <div className="lai-page">
@@ -251,6 +219,8 @@ const LifeAtImpact = () => {
                 </div>
 
                 {/* masonry grid */}
+                {galleryLoading && <p className="lai-section-desc">Loading moments…</p>}
+                {!galleryLoading && galleryItems.length === 0 && <p className="lai-section-desc">Photos will appear here when added to the gallery.</p>}
                 <div className="lai-gallery-grid">
                     {filtered.map((item, idx) => (
                         <div
@@ -434,11 +404,7 @@ const LifeAtImpact = () => {
                     <div className="lai-cta-deco lai-cta-deco--bl" />
 
                     <div className="lai-cta-content">
-                        <img
-                            src={impactLogo}
-                            alt="Impact Logo"
-                            className="lai-cta-logo"
-                        />
+                        <span className="lai-cta-logo">IMPACT</span>
                         <h2 className="lai-cta-title">
                             Want to be part of the story?
                         </h2>
