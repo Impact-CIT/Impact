@@ -109,6 +109,7 @@ const LifeAtImpact = () => {
                 setGalleryItems((data || []).filter(item => item.image_url).map(item => ({
                     id: item.id,
                     image: item.image_url,
+                    imageAlt: item.image_alt,
                     title: item.title,
                     category: item.category,
                     span: item.span
@@ -238,7 +239,7 @@ const LifeAtImpact = () => {
                         >
                             <img
                                 src={item.image}
-                                alt={item.title}
+                                alt={item.imageAlt || item.title || 'Life at Impact photo'}
                                 className="lai-gallery-img"
                             />
 
