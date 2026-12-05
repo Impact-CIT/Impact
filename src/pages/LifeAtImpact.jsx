@@ -104,7 +104,7 @@ const LifeAtImpact = () => {
         document.title = 'Life at Impact — Behind the Scenes';
         const fetchGallery = async () => {
             try {
-                const { data, error } = await supabase.from('life_at_impact_gallery').select('*').order('created_at', { ascending: false });
+                const { data, error } = await supabase.from('life_at_impact_images').select('*').order('created_at', { ascending: false });
                 if (error) throw error;
                 setGalleryItems((data || []).filter(item => item.image_url).map(item => ({
                     id: item.id,
