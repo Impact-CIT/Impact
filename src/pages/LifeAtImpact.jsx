@@ -413,7 +413,7 @@ const LifeAtImpact = () => {
                             Join Impact under the Career Development Cell and help us organise professional events, create content, and build a community that shapes careers.
                         </p>
                         <a
-                            href="https://www.instagram.com/impact_cit/"
+                            href="https://www.instagram.com/impact_studentcommunity/"
                             target="_blank"
                             rel="noopener noreferrer"
                             className="lai-cta-btn"
