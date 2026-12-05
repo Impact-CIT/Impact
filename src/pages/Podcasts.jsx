@@ -29,7 +29,7 @@ const Podcasts = () => {
                     host: item.host,
                     description: item.description,
                     image: item.image_url,
-                    link: item.audio_link,
+                    link: item.spotify_link,
                     duration: item.duration,
                     date: item.created_at && !Number.isNaN(Date.parse(item.created_at))
                         ? new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
