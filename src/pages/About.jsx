@@ -1,15 +1,327 @@
 import React from 'react';
+import img1 from '../data/Img1.jpeg';
+import img2 from '../data/Img2.jpeg';
+import logob from '../data/logob.png';
+import './About.css';
 
 const About = () => {
-    return (
-        <div className="p-8 max-w-4xl">
-            <h1 className="text-4xl font-bold text-white mb-6">About Impact</h1>
-            <div className="glass-card p-8">
-                <p className="text-lg text-gray-300 leading-relaxed">
-                    Impact is a leading organization dedicated to...
-                    [Junior 2: Add full mission and vision here]
+    const [isArcPaused, setIsArcPaused] = React.useState(false);
+
+    const cards = [img1, img2, img1, img2];
+    const teamCards = [
+        img2,
+        img1,
+        img1,
+        img2,
+        img1,
+        img2,
+        img1,
+        img2
+    ];
+
+    const CounterCard = ({ value, suffix, label, last }) => {
+
+        const [count, setCount] = React.useState(0);
+        const [startAnimation, setStartAnimation] = React.useState(false);
+
+        const cardRef = React.useRef(null);
+
+        React.useEffect(() => {
+
+            const observer = new IntersectionObserver(
+                ([entry]) => {
+
+                    if (entry.isIntersecting) {
+                        setStartAnimation(true);
+                    }
+
+                },
+                {
+                    threshold: 0.5,
+                }
+            );
+
+            if (cardRef.current) {
+                observer.observe(cardRef.current);
+            }
+
+            return () => observer.disconnect();
+
+        }, []);
+
+        React.useEffect(() => {
+
+            if (!startAnimation) return;
+
+            let start = 0;
+
+            const duration = 2000;
+            const increment = value / (duration / 20);
+
+            const timer = setInterval(() => {
+
+                start += increment;
+
+                if (start >= value) {
+                    start = value;
+                    clearInterval(timer);
+                }
+
+                setCount(Math.floor(start));
+
+            }, 20);
+
+            return () => clearInterval(timer);
+
+        }, [startAnimation, value]);
+
+        return (
+            <div
+                ref={cardRef}
+                className="flex flex-col items-center justify-center py-5"
+                style={{
+                    borderRight: !last
+                        ? "1px solid rgba(255,255,255,0.12)"
+                        : "none",
+                }}
+            >
+
+                <h1
+                    className="text-2xl md:text-3xl font-semibold text-white"
+                    style={{
+                        fontFamily: "Africana",
+                        lineHeight: "1",
+                    }}
+                >
+                    {count}
+                    {suffix}
+                </h1>
+
+                <p
+                    className="text-sm md:text-base text-[#E8ECFF] mt-1"
+                    style={{
+                        fontFamily: "Africana",
+                        fontWeight: "500",
+                        letterSpacing: "0.3px",
+                    }}
+                >
+                    {label}
                 </p>
+
             </div>
+        );
+    };
+
+    return (
+        <div className="min-h-screen w-full text-[#1D1D1D] overflow-x-hidden bg-[#FAFAFA]">
+
+            <div className="w-full flex flex-col items-center justify-center mt-32 mb-10 relative">
+                <h1
+                    className="font-['IBM_Plex_Serif'] text-5xl md:text-6xl font-bold text-[#232C97] tracking-wide relative z-10 pb-2 text-center"
+                >
+                    About Impact
+                </h1>
+
+                <div className="w-48 h-1 bg-gradient-to-r from-transparent via-[#232C97] to-transparent rounded-full opacity-70 mt-2"></div>
+            </div>
+
+            <section className="w-full flex justify-center items-center mt-20">
+                <div className="flex flex-wrap justify-center gap-10 items-center">
+
+                    {cards.map((card, index) => (
+                        <div
+                            key={index}
+                            className={`rounded-2xl overflow-hidden ${index % 2 === 0
+                                ? "animate-upDown"
+                                : "animate-downUp"
+                                }`}
+                            style={{
+                                width: "228px",
+                                height: "317px",
+                                background: "#FFFFFF",
+                                border: "2px solid #232C97",
+                                boxShadow: "0px 10px 30px rgba(0,0,0,0.1)",
+                            }}
+                        >
+
+                            <img
+                                src={card}
+                                alt={`card-${index}`}
+                                className="w-full h-full object-cover"
+                            />
+
+                        </div>
+                    ))}
+
+                </div>
+
+            </section>
+
+            <section className="w-full flex justify-center px-6 md:px-12 mt-28 pb-24">
+                <div className="w-full max-w-5xl text-center">
+
+                    <h2
+                        className="font-['IBM_Plex_Serif'] text-4xl md:text-5xl font-bold text-[#232C97] mb-8 leading-[1.3]"
+                    >
+                        What is Impact?
+                    </h2>
+
+                    <p
+                        className="font-['Artifika'] text-lg md:text-xl leading-[42px] text-[#1D1D1D] text-justify"
+                    >
+                        Impact is the student community of Chennai Institute of
+                        Technology, focusing on helping students along their career
+                        paths. Through informative podcasts, innovative events, and
+                        enchanting articles, we help students explore deep into their
+                        subjects of interest and move out of their comfort zones to
+                        delve deep into their career paths to be the best version of
+                        themselves. At Impact, we help students bring out their innate
+                        creativity and talent by allowing them to express themselves.
+                    </p>
+
+                </div>
+            </section>
+
+            <section className="w-full flex justify-center px-6 md:px-12 pb-28">
+                <div
+                    className="w-full max-w-6xl rounded-2xl"
+                    style={{
+                        background: "#232C97",
+                        border: "1px solid rgba(255,255,255,0.2)",
+                        boxShadow: "0px 10px 30px rgba(0,0,0,0.15)",
+                    }}
+                >
+
+                    <div className="grid grid-cols-2 md:grid-cols-5 text-center">
+
+                        <CounterCard
+                            value={40}
+                            suffix="+"
+                            label="Events"
+                        />
+
+                        <CounterCard
+                            value={140}
+                            suffix="+"
+                            label="Podcast"
+                        />
+
+                        <CounterCard
+                            value={10}
+                            suffix="+"
+                            label="Magazine"
+                        />
+
+                        <CounterCard
+                            value={20}
+                            suffix="+"
+                            label="Interview"
+                        />
+
+                        <CounterCard
+                            value={20}
+                            suffix="+"
+                            label="Conference"
+                            last={true}
+                        />
+
+                    </div>
+
+                </div>
+            </section>
+            <div className="w-full flex flex-col items-center justify-center mt-05 mb-10 relative">
+                <h1
+                    className="font-['IBM_Plex_Serif'] text-5xl md:text-6xl font-bold text-[#232C97] tracking-wide relative z-10 pb-2 text-center"
+                >
+                    Our Story
+                </h1>
+
+                <div className="w-48 h-1 bg-gradient-to-r from-transparent via-[#232C97] to-transparent rounded-full opacity-70 mt-2"></div>
+            </div>
+            <section className="w-full flex justify-center items-center pb-32 mt-16 px-6">
+
+                <div
+                    className="rounded-3xl overflow-hidden relative"
+                    style={{
+                        width: "912px",
+                        height: "555px",
+                        background: "#FFFFFF",
+                        border: "2px solid #232C97",
+                        boxShadow: "0px 15px 40px rgba(0,0,0,0.1)",
+                    }}
+                >
+
+                    <iframe
+                        width="100%"
+                        height="100%"
+                        src="https://www.youtube.com/embed/h_8NbusLnGg?si=k0xQPLOHasFJFWUb"
+                        title="YouTube video player"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                    ></iframe>
+
+                </div>
+
+            </section>
+            <div className="w-full flex flex-col items-center justify-center mt-05 mb-10 relative">
+                <h1
+                    className="font-['IBM_Plex_Serif'] text-5xl md:text-6xl font-bold text-[#232C97] tracking-wide relative z-10 pb-2 text-center"
+                >
+                    Meet Our Team
+                </h1>
+
+                <div className="w-48 h-1 bg-gradient-to-r from-transparent via-[#232C97] to-transparent rounded-full opacity-70 mt-2"></div>
+            </div>
+
+            <section className="relative w-full h-[400px] sm:h-[500px] md:h-[700px] lg:h-[800px] overflow-hidden flex justify-center mt-20 mb-20">
+
+                <div className="absolute top-[75%] left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none">
+                    <img
+                        src={logob}
+                        alt="logob"
+                        className="w-[350px] sm:w-[550px] md:w-[750px] lg:w-[950px] xl:w-[1100px] max-w-none h-auto opacity-95"
+                        style={{
+                            filter: 'drop-shadow(0 0 45px rgba(185, 217, 255, 0.35))',
+                            animation: 'floatLogo 5s ease-in-out infinite'
+                        }}
+                    />
+                </div>
+
+                <div className="absolute left-1/2 bottom-[40px] sm:bottom-[20px] md:bottom-[0px] lg:bottom-[0px] w-0 h-0 scale-[0.45] sm:scale-[0.6] md:scale-[0.8] lg:scale-100">
+                    {[...teamCards, ...teamCards].slice(0, 7).map((card, i) => (
+                        <div
+                            key={i}
+                            className="absolute cursor-pointer"
+                            onMouseEnter={() => setIsArcPaused(true)}
+                            onMouseLeave={() => setIsArcPaused(false)}
+                            onTouchStart={() => setIsArcPaused(true)}
+                            onTouchEnd={() => setIsArcPaused(false)}
+                            style={{
+                                width: '220px',
+                                height: '266px',
+                                left: '-110px',
+                                top: '-133px',
+                                animation: 'arcTravel 21s linear infinite',
+                                animationDelay: `-${i * 3}s`,
+                                animationPlayState: isArcPaused ? 'paused' : 'running',
+                            }}
+                        >
+                            <img
+                                src={card}
+                                alt={`team-${i}`}
+                                className="w-full h-full object-cover"
+                                style={{
+                                    borderRadius: '40px',
+                                    boxShadow: '0 15px 40px rgba(0,0,0,0.4)',
+                                    border: '1px solid rgba(255,255,255,0.2)'
+                                }}
+                            />
+                        </div>
+                    ))}
+                </div>
+            </section>
+
+
         </div>
     );
 };
