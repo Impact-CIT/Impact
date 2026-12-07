@@ -14,11 +14,12 @@ function App() {
         <Router>
             <div className="min-h-screen bg-bg-dark text-text-main flex flex-col">
                 <Navbar />
-                <main className="flex-grow container mx-auto px-4 py-8">
+                <main className="flex-grow container mx-auto">
                     <Routes>
                         <Route path="/" element={<Home />} />
                         <Route path="/podcasts" element={<Podcasts />} />
                         <Route path="/magazine" element={<Magazine />} />
+                        <Route path="/magazines" element={<Magazine />} />
                         <Route path="/events" element={<Events />} />
                         <Route path="/about" element={<About />} />
                         <Route path="/life-at-impact" element={<LifeAtImpact />} />

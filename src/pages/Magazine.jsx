@@ -1,10 +1,441 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useSearchParams, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import { magazineList as mockMagazines } from '../data/mockData';
+import MagazineReader from '../components/MagazineReader';
+
+// ASSET IMPORTS
+import lumosLogo from '../assets/lumos_white.png';
+
+const FontLoader = () => (
+    <>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap"
+        />
+        <style>{`
+            .font-display { font-family: 'Cormorant Garamond', serif; }
+            .font-accent  { font-family: 'Cormorant Garamond', serif; }
+            .font-body    { font-family: 'Inter', sans-serif; }
+            body { font-family: 'Inter', sans-serif; }
+
+            @keyframes fadeUp {
+                from { opacity: 0; transform: translateY(32px); }
+                to   { opacity: 1; transform: translateY(0); }
+            }
+            .reveal { opacity: 0; }
+            .reveal.in-view { animation: fadeUp 1s cubic-bezier(0.16,1,0.3,1) forwards; }
+
+            @keyframes marquee {
+                from { transform: translateX(0); }
+                to   { transform: translateX(-50%); }
+            }
+            .marquee-track { animation: marquee 26s linear infinite; }
+            .marquee-wrap:hover .marquee-track { animation-play-state: paused; }
+
+            @keyframes floaty {
+                0%, 100% { transform: translateY(0); }
+                50%      { transform: translateY(-7px); }
+            }
+            .float-icon { animation: floaty 4.5s ease-in-out infinite; }
+
+            .hero-float { animation: floaty 8s ease-in-out infinite; }
+
+            @keyframes logoFloat {
+                0%, 100% { transform: translateY(0) rotate(0deg); }
+                50%      { transform: translateY(-8px) rotate(-5deg); }
+            }
+            .logo-float { animation: logoFloat 5s ease-in-out infinite; }
+
+            /* Cloud Drift Animations for Hero Card */
+            @keyframes cloudDrift1 {
+                0% { transform: translate(0%, 0%) scale(1); }
+                50% { transform: translate(80%, 20%) scale(1.2); }
+                100% { transform: translate(0%, 0%) scale(1); }
+            }
+            .hero-cloud-1 {
+                animation: cloudDrift1 18s ease-in-out infinite;
+                animation-play-state: paused;
+                opacity: 0.15;
+                transition: opacity 0.6s ease-in-out;
+            }
+
+            @keyframes cloudDrift2 {
+                0% { transform: translate(0%, 0%) scale(1); }
+                50% { transform: translate(-60%, -20%) scale(1.15); }
+                100% { transform: translate(0%, 0%) scale(1); }
+            }
+            .hero-cloud-2 {
+                animation: cloudDrift2 22s ease-in-out infinite;
+                animation-play-state: paused;
+                opacity: 0.1;
+                transition: opacity 0.6s ease-in-out;
+            }
+
+            .group:hover .hero-cloud-1 {
+                animation-play-state: running;
+                opacity: 0.5;
+            }
+            .group:hover .hero-cloud-2 {
+                animation-play-state: running;
+                opacity: 0.4;
+            }
+
+            .shine { position: relative; overflow: hidden; }
+            .shine::after {
+                content: '';
+                position: absolute;
+                top: 0; left: -75%;
+                width: 45%; height: 100%;
+                background: linear-gradient(115deg, transparent, rgba(255,255,255,0.35), transparent);
+                transform: skewX(-20deg);
+                transition: left 0.75s cubic-bezier(0.16,1,0.3,1);
+            }
+            .shine:hover::after { left: 130%; }
+
+            @keyframes pulseGlow {
+                0%, 100% { opacity: 0.5; box-shadow: 0 0 0 0 rgba(35,44,151,0); }
+                50%      { opacity: 1; box-shadow: 0 0 12px 2px rgba(35,44,151,0.4); }
+            }
+            .pulse-dot { animation: pulseGlow 2.2s ease-in-out infinite; }
+
+            .spotlight { position: relative; }
+            .spotlight::after {
+                content: '';
+                position: absolute;
+                inset: 0;
+                background: radial-gradient(480px circle at var(--mx, 50%) var(--my, 50%), rgba(35,44,151,0.06), transparent 65%);
+                opacity: 0;
+                transition: opacity 0.5s ease;
+                pointer-events: none;
+            }
+            .spotlight:hover::after,
+            .spotlight:focus-within::after { opacity: 1; }
+
+            @keyframes modalBackdropIn { from { opacity: 0; } to { opacity: 1; } }
+            .modal-backdrop-in { animation: modalBackdropIn 0.35s ease forwards; }
+
+            @keyframes modalCardIn {
+                from { opacity: 0; transform: scale(0.94) translateY(18px); }
+                to   { opacity: 1; transform: scale(1) translateY(0); }
+            }
+            .modal-card-in { animation: modalCardIn 0.55s cubic-bezier(0.16,1,0.3,1) forwards; }
+
+            .focus-ring:focus-visible {
+                outline: 2px solid rgba(35,44,151,0.65);
+                outline-offset: 4px;
+            }
+
+            @keyframes gridPan {
+                0% { background-position: 0 0; }
+                100% { background-position: 50px 50px; }
+            }
+            .bg-grid {
+                background-image: linear-gradient(rgba(35,44,151,0.025) 1px, transparent 1px),
+                                  linear-gradient(90deg, rgba(35,44,151,0.025) 1px, transparent 1px);
+                background-size: 50px 50px;
+                animation: gridPan 18s linear infinite;
+            }
+            .parallax-orb {
+                transition: transform 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+                will-change: transform;
+            }
+
+            @keyframes auroraMove {
+                0% { transform: translate(-10%, -10%) rotate(0deg); }
+                50% { transform: translate(10%, 10%) rotate(180deg); }
+                100% { transform: translate(-10%, -10%) rotate(360deg); }
+            }
+            .aurora-bg {
+                background: conic-gradient(from 0deg, rgba(35,44,151,0.04), rgba(35,44,151,0.07), rgba(45,56,181,0.04), rgba(35,44,151,0.04));
+                filter: blur(60px);
+                animation: auroraMove 25s linear infinite;
+            }
+
+            @keyframes panelSweep {
+                0% { transform: translateX(-100%); }
+                100% { transform: translateX(100%); }
+            }
+            .panel-sweep {
+                position: absolute;
+                top: 0; left: 0; width: 100%; height: 100%;
+                background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.06) 50%, transparent 60%);
+                pointer-events: none;
+                opacity: 0;
+                transition: opacity 0.5s;
+            }
+            .is-active .panel-sweep {
+                opacity: 1;
+                animation: panelSweep 4s ease-in-out infinite;
+            }
+
+            @keyframes coverBreathe {
+                0%, 100% { transform: scale(1.0); }
+                50%      { transform: scale(1.03); }
+            }
+            .cover-img {
+                animation: coverBreathe 6s ease-in-out infinite;
+                transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), filter 0.5s ease;
+            }
+            .group:hover .cover-img,
+            .group\/img:hover .cover-img {
+                animation-play-state: paused;
+                transform: scale(1.08);
+            }
+
+            .preview-scroll::-webkit-scrollbar { height: 4px; width: 4px; }
+            .preview-scroll::-webkit-scrollbar-track { background: rgba(35,44,151,0.04); border-radius: 2px; }
+            .preview-scroll::-webkit-scrollbar-thumb { background: rgba(35,44,151,0.18); border-radius: 2px; }
+            .preview-scroll::-webkit-scrollbar-thumb:hover { background: rgba(35,44,151,0.35); }
+            .preview-scroll { scrollbar-width: thin; scrollbar-color: rgba(35,44,151,0.18) transparent; }
+
+            @keyframes tagSlideIn {
+                from { opacity: 0; transform: translateY(12px); }
+                to   { opacity: 1; transform: translateY(0); }
+            }
+            .tag-slide-in { animation: tagSlideIn 0.5s cubic-bezier(0.16,1,0.3,1) forwards; opacity: 0; }
+
+            @keyframes thumbSlideIn {
+                from { opacity: 0; transform: translateY(10px) scale(0.95); }
+                to   { opacity: 1; transform: translateY(0) scale(1); }
+            }
+            .thumb-slide-in { animation: thumbSlideIn 0.4s cubic-bezier(0.16,1,0.3,1) forwards; }
+
+            @keyframes coverFloat {
+                0%, 100% { transform: translateY(0); }
+                50%      { transform: translateY(-10px); }
+            }
+            .cover-float { animation: coverFloat 5s ease-in-out infinite; }
+
+            @media (prefers-reduced-motion: reduce) {
+                .reveal, .float-icon, .marquee-track, .pulse-dot,
+                .modal-backdrop-in, .modal-card-in, .bg-grid,
+                .aurora-bg, .panel-sweep, .cover-img,
+                .cover-float, .tag-slide-in, .thumb-slide-in, .hero-float, .logo-float,
+                .hero-cloud-1, .hero-cloud-2 {
+                    animation: none !important;
+                }
+                .reveal { opacity: 1 !important; }
+                .tag-slide-in, .thumb-slide-in { opacity: 1 !important; }
+                .parallax-orb { transform: none !important; }
+            }
+        `}</style>
+    </>
+);
+
+function useReveal(threshold = 0.15) {
+    const ref = useRef(null);
+    const [inView, setInView] = useState(false);
+
+    useEffect(() => {
+        const node = ref.current;
+        if (!node) return undefined;
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    setInView(true);
+                    observer.unobserve(node);
+                }
+            },
+            { threshold }
+        );
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [threshold]);
+
+    return [ref, inView];
+}
+
+const Reveal = ({ children, delay = 0, className = '', as: Tag = 'div', ...props }) => {
+    const [ref, inView] = useReveal();
+    return (
+        <Tag
+            ref={ref}
+            className={`reveal ${inView ? 'in-view' : ''} ${className}`}
+            style={{ animationDelay: `${delay}ms` }}
+            {...props}
+        >
+            {children}
+        </Tag>
+    );
+};
+
+const TiltCard = ({ children, className = '', style = {}, onMouseLeave, tiltScale = 1.05, ...props }) => {
+    const ref = useRef(null);
+
+    const handleMove = (e) => {
+        const el = ref.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const px = (e.clientX - rect.left) / rect.width - 0.5;
+        const py = (e.clientY - rect.top) / rect.height - 0.5;
+        el.style.transform = `perspective(1200px) rotateY(${px * 10}deg) rotateX(${-py * 10}deg) translateY(-6px) scale(${tiltScale})`;
+    };
+
+    const handleLeave = (e) => {
+        if (ref.current) ref.current.style.transform = '';
+        if (onMouseLeave) onMouseLeave(e);
+    };
+
+    return (
+        <div
+            ref={ref}
+            onMouseMove={handleMove}
+            onMouseLeave={handleLeave}
+            className={className}
+            style={{
+                transition: 'transform 0.5s cubic-bezier(0.16,1,0.3,1), opacity 0.5s ease, filter 0.5s ease, box-shadow 0.5s ease',
+                transformStyle: 'preserve-3d',
+                ...style
+            }}
+            {...props}
+        >
+            {children}
+        </div>
+    );
+};
+
+const Magnetic = ({ children, strength = 16, className = '', ...props }) => {
+    const ref = useRef(null);
+
+    const handleMove = (e) => {
+        const el = ref.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const x = (e.clientX - rect.left - rect.width / 2) / rect.width;
+        const y = (e.clientY - rect.top - rect.height / 2) / rect.height;
+        el.style.transform = `translate(${x * strength}px, ${y * strength}px)`;
+    };
+
+    const handleLeave = () => {
+        if (ref.current) ref.current.style.transform = '';
+    };
+
+    return (
+        <div
+            ref={ref}
+            onMouseMove={handleMove}
+            onMouseLeave={handleLeave}
+            className={className}
+            style={{ transition: 'transform 0.35s cubic-bezier(0.16,1,0.3,1)', display: 'inline-block' }}
+            {...props}
+        >
+            {children}
+        </div>
+    );
+};
+
+const handleSpotlight = (e) => {
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    el.style.setProperty('--my', `${e.clientY - rect.top}px`);
+};
+
+const SECTIONS_DATA = [
+    {
+        title: 'Media & Literacy',
+        tag: 'Media',
+        aliases: ['media & literacy', 'media', 'campus'],
+        description: 'Everyday moments, traditions and the small stories that quietly define life on campus.',
+        gradient: 'from-[#232C97] to-[#1a1f6e]',
+        images: [],
+        icon: (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 11h.01M15 11h.01M9 15h.01M15 15h.01" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+        ),
+    },
+    {
+        title: 'Student HQ',
+        tag: 'Community',
+        aliases: ['student hq', 'community', 'student'],
+        description: 'Clubs, councils and the people quietly driving initiatives from the ground up.',
+        gradient: 'from-[#1a237e] to-[#232C97]',
+        images: [],
+        icon: (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+        ),
+    },
+    {
+        title: 'Career',
+        tag: 'Growth',
+        aliases: ['career', 'growth'],
+        description: 'Placement wins, internship diaries and honest advice from seniors who made it.',
+        gradient: 'from-[#2d38b5] to-[#1a1f6e]',
+        images: [],
+        icon: (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+            </svg>
+        ),
+    },
+    {
+        title: 'Xplore',
+        tag: 'Discover',
+        aliases: ['xplore', 'discover', 'explore'],
+        description: 'Hackathons, research and the small experiments happening across every department.',
+        gradient: 'from-[#232C97] to-[#2d38b5]',
+        images: [],
+        icon: (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <circle cx="12" cy="12" r="10" />
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+            </svg>
+        ),
+    },
+];
 
 const Magazine = () => {
+    const [searchParams, setSearchParams] = useSearchParams();
+    const location = useLocation();
+
     const [magazines, setMagazines] = useState([]);
     const [loading, setLoading] = useState(true);
+
+    const [selectedMagazine, setSelectedMagazine] = useState(null);
+
+    const [sections, setSections] = useState(SECTIONS_DATA);
+    const [sectionsLoading, setSectionsLoading] = useState(true);
+    const [activeSection, setActiveSection] = useState(0);
+    const [hoveredImg, setHoveredImg] = useState({ sec: null, img: null });
+    const [activeGrid, setActiveGrid] = useState(null);
+
+    const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+
+    useEffect(() => {
+        const handleGlobalMouseMove = (e) => {
+            setMousePos({ x: e.clientX, y: e.clientY });
+            const x = (e.clientX / window.innerWidth - 0.5) * 30;
+            const y = (e.clientY / window.innerHeight - 0.5) * 30;
+            const orbs = document.querySelectorAll('.parallax-orb');
+            orbs.forEach((orb, i) => {
+                const depth = (i + 1) * 0.4;
+                orb.style.transform = `translate(${x * depth}px, ${y * depth}px)`;
+            });
+        };
+        window.addEventListener('mousemove', handleGlobalMouseMove);
+        return () => window.removeEventListener('mousemove', handleGlobalMouseMove);
+    }, []);
+
+    const handleCloseReader = useCallback(() => {
+        setSelectedMagazine(null);
+        if (searchParams.get('read')) {
+            const newParams = new URLSearchParams(searchParams);
+            newParams.delete('read');
+            setSearchParams(newParams, { replace: true });
+        }
+    }, [searchParams, setSearchParams]);
+
+    const handleOpenReader = useCallback((item) => {
+        setSelectedMagazine(item);
+    }, []);
 
     useEffect(() => {
         const fetchMagazines = async () => {
@@ -18,20 +449,35 @@ const Magazine = () => {
                 if (error) throw error;
 
                 if (data && data.length > 0) {
-                    const mappedData = data.map(item => ({
-                        id: item.id,
-                        title: item.title,
-                        issue: item.issue_name,
-                        coverImage: item.cover_image_url,
-                        pdfLink: item.pdf_link
-                    }));
+                    const mappedData = data.map(item => {
+                        let formattedDate = 'Jan 2026';
+                        if (item.publish_date) {
+                            try {
+                                const [year, month] = item.publish_date.split('-');
+                                const d = new Date(parseInt(year, 10), parseInt(month, 10) - 1);
+                                formattedDate = d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+                            } catch {
+                                formattedDate = item.publish_date;
+                            }
+                        }
+
+                        return {
+                            id: item.id,
+                            title: item.title,
+                            issue: item.issue_name,
+                            summary: item.summary,
+                            coverImage: item.cover_image_url,
+                            pdfLink: item.pdf_link,
+                            date: formattedDate
+                        };
+                    });
                     setMagazines(mappedData);
                 } else {
-                    setMagazines(mockMagazines);
+                    setMagazines([]);
                 }
             } catch (err) {
-                console.error('Error fetching magazines:', err.message);
-                setMagazines(mockMagazines);
+                console.error('Error fetching magazines from Supabase:', err.message);
+                setMagazines([]);
             } finally {
                 setLoading(false);
             }
@@ -40,29 +486,468 @@ const Magazine = () => {
         fetchMagazines();
     }, []);
 
+    useEffect(() => {
+        const readParam = searchParams.get('read') || location.state?.openMagazineId;
+        if (readParam && magazines && magazines.length > 0) {
+            let target = null;
+            if (readParam === 'latest' || readParam === 'true') {
+                target = magazines[0];
+            } else {
+                target = magazines.find(m => m.id === readParam) || magazines[0];
+            }
+            if (target) {
+                handleOpenReader(target);
+            }
+        } else if (location.hash === '#editions-archive') {
+            const el = document.getElementById('editions-archive');
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+        }
+    }, [searchParams, location.state, location.hash, magazines, handleOpenReader]);
+
+    useEffect(() => {
+        const fetchExploreSections = async () => {
+            try {
+                setSectionsLoading(true);
+                const { data, error } = await supabase
+                    .from('explore_sections')
+                    .select('*')
+                    .order('id', { ascending: true });
+
+                if (error) throw error;
+
+                if (data && data.length > 0) {
+                    setSections(prevSections =>
+                        prevSections.map(sec => {
+                            const matched = data.filter(row => {
+                                const r = (row.section || '').trim().toLowerCase();
+                                const title = sec.title.toLowerCase();
+                                const tag = sec.tag.toLowerCase();
+                                return (
+                                    r === title ||
+                                    r === tag ||
+                                    title.includes(r) ||
+                                    r.includes(title) ||
+                                    (sec.aliases && sec.aliases.includes(r))
+                                );
+                            });
+
+                            return {
+                                ...sec,
+                                images: matched.length > 0 ? matched : sec.images
+                            };
+                        })
+                    );
+                }
+            } catch (err) {
+                console.error('Error fetching explore sections from Supabase:', err.message);
+            } finally {
+                setSectionsLoading(false);
+            }
+        };
+
+        fetchExploreSections();
+    }, []);
+
+    useEffect(() => {
+        document.body.style.overflow = selectedMagazine ? 'hidden' : '';
+        return () => { document.body.style.overflow = ''; };
+    }, [selectedMagazine]);
+
+    useEffect(() => {
+        if (!selectedMagazine) return undefined;
+        const handleKey = (e) => {
+            if (e.key === 'Escape') setSelectedMagazine(null);
+        };
+        window.addEventListener('keydown', handleKey);
+        return () => window.removeEventListener('keydown', handleKey);
+    }, [selectedMagazine]);
+
     if (loading) {
         return (
-            <div className="p-8 flex justify-center items-center min-h-[50vh]">
-                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-accent-purple"></div>
+            <div className="w-full min-h-screen flex justify-center items-center bg-[#FAFAFA]">
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#232C97]"></div>
             </div>
         );
     }
 
+    const collageStyles = [
+        { top: '0%', left: '0%', width: '45%', height: '65%', transform: 'rotate(-4deg)' },
+        { top: '5%', left: '35%', width: '35%', height: '55%', transform: 'rotate(3deg)' },
+        { top: '0%', left: '65%', width: '35%', height: '50%', transform: 'rotate(-2deg)' },
+        { top: '45%', left: '5%', width: '30%', height: '55%', transform: 'rotate(5deg)' },
+        { top: '40%', left: '35%', width: '40%', height: '60%', transform: 'rotate(-3deg)' }
+    ];
+
     return (
-        <div className="p-8">
-            <h1 className="text-4xl font-bold text-white mb-8">Impact Magazine</h1>
-            <div className="grid-layout">
-                {magazines.map((item) => (
-                    <div key={item.id} className="glass-card p-4">
-                        <img src={item.coverImage} alt={item.title} className="w-full h-64 object-cover rounded-md mb-4" />
-                        <h2 className="text-xl font-semibold text-white">{item.title}</h2>
-                        <p className="text-accent-purple">{item.issue}</p>
+        <>
+            <FontLoader />
+            <MagazineReader magazine={selectedMagazine} onClose={handleCloseReader} />
+
+            <div className="w-full min-h-screen bg-[#FAFAFA] text-[#1D1D1D] flex flex-col font-body selection:bg-[#232C97] selection:text-white relative overflow-hidden">
+
+                {/* Ambient grain texture */}
+                <div className="fixed inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-[0.03] mix-blend-multiply z-0 pointer-events-none"></div>
+
+                {/* Dynamic Moving Grid */}
+                <div className="fixed inset-0 bg-grid opacity-[0.4] z-0 pointer-events-none"></div>
+
+                {/* Parallax Background Orbs */}
+                <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+                    <div className="parallax-orb absolute top-[8%] left-[3%] w-[420px] h-[420px] rounded-full opacity-[0.08]" style={{ background: 'radial-gradient(circle, #232C97, transparent 70%)', filter: 'blur(80px)' }}></div>
+                    <div className="parallax-orb absolute bottom-[15%] right-[5%] w-[380px] h-[380px] rounded-full opacity-[0.06]" style={{ background: 'radial-gradient(circle, #2d38b5, transparent 70%)', filter: 'blur(90px)' }}></div>
+                    <div className="parallax-orb absolute top-[45%] left-[40%] w-[300px] h-[300px] rounded-full opacity-[0.05]" style={{ background: 'radial-gradient(circle, #232C97, transparent 70%)', filter: 'blur(70px)' }}></div>
+                </div>
+
+                {/* Global Mouse Spotlight Background Effect */}
+                <div
+                    className="fixed inset-0 pointer-events-none z-0 transition-opacity duration-300"
+                    style={{
+                        background: `radial-gradient(600px circle at ${mousePos.x}px ${mousePos.y}px, rgba(35,44,151,0.04), transparent 80%)`
+                    }}
+                />
+
+                <div className="w-full max-w-6xl mx-auto px-6 pt-24 pb-24 flex flex-col items-stretch relative z-10">
+
+                    {/* 1. ENHANCED HERO */}
+                    <Reveal className="w-full mb-14">
+                        <div className="hero-float w-full">
+                            <div
+                                onMouseMove={handleSpotlight}
+                                className="spotlight group relative w-full rounded-[2.5rem] overflow-hidden border border-[#232C97]/10 shadow-[0_40px_120px_-30px_rgba(35,44,151,0.35)]"
+                            >
+                                <div className="absolute inset-0 bg-gradient-to-br from-white via-[#F8F8FC] to-[#EEF0F8] z-0"></div>
+
+                                {/* Animated Cloud Drift Overlays - Activates on Hover */}
+                                <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+                                    <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[120%] rounded-full blur-[80px] hero-cloud-1" style={{ background: 'radial-gradient(circle, #4A5BFF, transparent 70%)' }}></div>
+                                    <div className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[120%] rounded-full blur-[90px] hero-cloud-2" style={{ background: 'radial-gradient(circle, #2D38B5, transparent 70%)' }}></div>
+                                </div>
+
+                                {/* Animated Aurora Overlay */}
+                                <div className="absolute top-0 left-0 w-full h-full opacity-30 z-0 overflow-hidden">
+                                    <div className="aurora-bg absolute -top-1/2 -left-1/2 w-[200%] h-[200%]"></div>
+                                </div>
+
+                                <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-10 mix-blend-overlay z-0"></div>
+                                <div className="absolute inset-0 border border-[#232C97]/10 rounded-[2.5rem] z-10 pointer-events-none"></div>
+
+                                <div className="relative z-20 p-8 md:p-12 lg:p-16">
+                                    <div className="flex items-center gap-3 mb-8">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-[#232C97] pulse-dot"></span>
+                                        <p className="text-[11px] text-[#666666] font-body font-medium uppercase tracking-[0.35em] m-0">
+                                            Chennai Institute of Technology — Print &amp; Digital
+                                        </p>
+                                    </div>
+
+                                    <TiltCard className="w-full inline-block" style={{ transformStyle: 'preserve-3d' }}>
+                                        <h1 className="font-display font-bold text-[#232C97] leading-[0.92] tracking-tight text-[2.5rem] sm:text-[3.25rem] md:text-[4rem] lg:text-[5.5rem] m-0 drop-shadow-[0_0_30px_rgba(35,44,151,0.15)] cursor-pointer">
+                                            Pages built
+                                            <br />
+                                            <span className="inline-flex items-center gap-4 md:gap-5 align-middle">
+                                                <span className="w-4 h-4 md:w-6 md:h-6 rounded-full bg-[#232C97] inline-block shrink-0 shadow-[0_0_15px_rgba(35,44,151,0.5)]"></span>
+                                                to outlast
+                                            </span>
+                                            <br />
+                                            the scroll.
+                                        </h1>
+                                    </TiltCard>
+
+                                    <div className="mt-12 md:mt-16 flex flex-col md:flex-row md:items-end justify-between gap-10">
+                                        <p className="text-[#666666] text-base md:text-lg font-light leading-relaxed max-w-md">
+                                            Every issue of Impact is written, shot and designed entirely by students — a slower, sharper alternative to the feed.
+                                        </p>
+
+                                        <div className="flex items-center gap-8">
+                                            <Magnetic strength={14}>
+                                                <button
+                                                    onClick={() => {
+                                                        if (magazines && magazines.length > 0) {
+                                                            handleOpenReader(magazines[0]);
+                                                        } else {
+                                                            const el = document.getElementById('editions-archive');
+                                                            if (el) el.scrollIntoView({ behavior: 'smooth' });
+                                                        }
+                                                    }}
+                                                    className="focus-ring inline-flex items-center justify-center text-xs text-white bg-[#232C97] px-8 py-4 rounded-[22px] hover:scale-105 active:scale-95 transition-all duration-300 uppercase tracking-widest font-body font-medium shadow-[0_15px_35px_-10px_rgba(35,44,151,0.4)] whitespace-nowrap"
+                                                >
+                                                    Read Latest Issue
+                                                </button>
+                                            </Magnetic>
+                                            <img
+                                                src={lumosLogo}
+                                                alt="Lumos Logo"
+                                                className="logo-float h-9 md:h-11 w-auto object-contain opacity-70 transition-opacity duration-500 group-hover:opacity-90"
+                                                style={{ filter: 'brightness(0) saturate(100%) invert(15%) sepia(86%) saturate(2448%) hue-rotate(229deg) brightness(86%) contrast(91%)' }}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </Reveal>
+
+                    {/* Marquee ticker strip */}
+                    <div className="marquee-wrap w-full overflow-hidden border-y border-[#232C97]/10 py-4 mb-24">
+                        <div className="flex whitespace-nowrap marquee-track w-max">
+                            {[0, 1].map((group) => (
+                                <div key={group} className="flex items-center gap-8 pr-8 font-body font-medium text-sm uppercase tracking-[0.3em] text-[#232C97]/30">
+                                    <span>Impact Magazine</span><span className="text-[#232C97]/15">✦</span>
+                                    <span>Student Voices</span><span className="text-[#232C97]/15">✦</span>
+                                    <span>Campus Stories</span><span className="text-[#232C97]/15">✦</span>
+                                    <span>Print &amp; Digital</span><span className="text-[#232C97]/15">✦</span>
+                                    <span>Made By Students</span><span className="text-[#232C97]/15">✦</span>
+                                </div>
+                            ))}
+                        </div>
                     </div>
-                ))}
+
+                    {/* 2. EXPLORE SECTIONS - Image Grid Reveal */}
+                    <Reveal className="w-full mb-10 flex items-center justify-between gap-6 flex-wrap" as="div">
+                        <h3 className="text-[48px] font-accent font-bold text-[#232C97] m-0 p-0 leading-tight">
+                            Explore our Sections
+                        </h3>
+                        <span className="hidden md:inline-flex items-center gap-2 text-[#666666] text-[12px] font-body font-medium uppercase tracking-[0.25em]">
+                            Hover to explore
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                                <polyline points="12 5 19 12 12 19" />
+                            </svg>
+                        </span>
+                    </Reveal>
+
+                    <div className="flex flex-col lg:flex-row w-full gap-4 lg:h-[500px]">
+                        {sections.map((sec, idx) => {
+                            const active = activeSection === idx;
+                            const gradientClass = `absolute inset-0 bg-gradient-to-br ${sec.gradient} transition-opacity duration-700 ${active ? 'opacity-100' : 'opacity-0'}`;
+
+                            return (
+                                <div
+                                    key={sec.title}
+                                    role="button"
+                                    tabIndex={0}
+                                    aria-expanded={active}
+                                    onMouseEnter={() => setActiveSection(idx)}
+                                    onMouseMove={handleSpotlight}
+                                    onClick={() => setActiveSection(idx)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            setActiveSection(idx);
+                                        }
+                                    }}
+                                    style={{ flexGrow: active ? 5 : 1, flexBasis: 0 }}
+                                    className={`spotlight focus-ring group relative overflow-hidden rounded-[24px] border transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] min-h-[250px] lg:min-h-0 ${active ? 'is-active border-transparent bg-[#232C97] shadow-[0_30px_80px_-20px_rgba(35,44,151,0.6)]' : 'border-transparent bg-[#1a1f6e] shadow-[0_15px_45px_-15px_rgba(35,44,151,0.4)] hover:bg-[#20266c]'}`}
+                                >
+                                    {/* Background layer */}
+                                    <div className="absolute inset-0 overflow-hidden rounded-[24px] z-0 pointer-events-none">
+                                        <div className={gradientClass}></div>
+                                        <div className="panel-sweep"></div>
+                                        <span
+                                            className="absolute -top-4 -right-2 font-accent font-bold text-white/[0.05] leading-none transition-all duration-700"
+                                            style={{ fontSize: '8rem', opacity: active ? 1 : 0.5 }}
+                                        >
+                                            0{idx + 1}
+                                        </span>
+                                    </div>
+
+                                    {/* Content layer */}
+                                    <Reveal delay={idx * 100} className="relative z-10 h-full w-full">
+                                        <div className="h-full w-full flex flex-row lg:flex-col justify-between gap-6 p-[45px]">
+                                            {/* Top Content: Icon + Tag */}
+                                            <div className="flex flex-row lg:flex-col items-center lg:items-start gap-4 lg:gap-6 shrink-0 pointer-events-none">
+                                                <div className={`float-icon w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center transition-all duration-500 shrink-0 ${active ? 'text-white scale-110 -rotate-6 shadow-[0_0_20px_rgba(255,255,255,0.2)]' : 'text-white/60'}`} style={{ animationDelay: `${idx * 300}ms` }}>
+                                                    {sec.icon}
+                                                </div>
+                                                <span className="text-[12px] tracking-[0.3em] uppercase text-white/40 font-body font-medium whitespace-nowrap">
+                                                    {sec.tag}
+                                                </span>
+                                            </div>
+
+                                            {/* Bottom Content: Title + Desc + Images */}
+                                            <div className="flex-1 flex flex-col justify-end min-w-0 pointer-events-none">
+                                                {/* Removed truncate to ensure 100% visibility. Applied safe fade colors. */}
+                                                <h3 className={`font-accent leading-tight mb-3 transition-all duration-500 font-bold ${active ? 'text-[30px] lg:text-4xl text-white' : 'text-xl lg:text-2xl text-white/70'}`}>
+                                                    {sec.title}
+                                                </h3>
+                                                <p className={`font-body text-[16px] font-normal leading-relaxed transition-all duration-500 overflow-hidden ${active ? 'max-h-24 opacity-100 translate-y-0 mb-4 text-white/80' : 'max-h-0 opacity-0 translate-y-2 text-white/80'}`}>
+                                                    {sec.description}
+                                                </p>
+
+                                                {/* Image Collage Area */}
+                                                <div
+                                                    className={`flex-1 relative w-full min-h-[100px] transition-opacity duration-500 ${active ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}
+                                                    onMouseEnter={() => setActiveGrid(idx)}
+                                                    onMouseLeave={() => { setActiveGrid(null); setHoveredImg({ sec: null, img: null }); }}
+                                                >
+                                                    <div className="relative w-full h-full">
+                                                        {sec.images && sec.images.length > 0 ? (
+                                                            sec.images.map((imgItem, imgIdx) => {
+                                                                const isImgHovered = hoveredImg.sec === idx && hoveredImg.img === imgIdx;
+                                                                const isGridActive = activeGrid === idx;
+                                                                const imgSrc = typeof imgItem === 'string' ? imgItem : imgItem.image_url;
+                                                                const imgDesc = typeof imgItem === 'object' ? imgItem.description : '';
+                                                                const style = collageStyles[imgIdx % collageStyles.length] || collageStyles[0];
+
+                                                                const wrapperClass = `absolute transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer ${isImgHovered ? 'z-50' : 'z-10'}`;
+                                                                const wrapperStyle = {
+                                                                    top: style.top,
+                                                                    left: style.left,
+                                                                    width: style.width,
+                                                                    height: style.height,
+                                                                    pointerEvents: isGridActive ? 'auto' : 'none'
+                                                                };
+
+                                                                const innerClass = `relative w-full h-full overflow-hidden rounded-md shadow-lg transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]`;
+                                                                const innerStyle = {
+                                                                    transform: `${style.transform} scale(${isImgHovered ? 1.8 : 1})`,
+                                                                    opacity: isImgHovered ? 1 : 0.1,
+                                                                    filter: isImgHovered ? 'blur(0px)' : 'blur(6px)',
+                                                                    boxShadow: isImgHovered ? '0 25px 50px -12px rgba(0, 0, 0, 0.8)' : 'none',
+                                                                    border: isImgHovered ? '1px solid rgba(255,255,255,0.3)' : 'none'
+                                                                };
+
+                                                                return (
+                                                                    <TiltCard
+                                                                        key={imgItem.id || imgIdx}
+                                                                        className={wrapperClass}
+                                                                        style={wrapperStyle}
+                                                                        tiltScale={1}
+                                                                        onMouseEnter={() => setHoveredImg({ sec: idx, img: imgIdx })}
+                                                                        onMouseLeave={() => setHoveredImg({ sec: null, img: null })}
+                                                                    >
+                                                                        <div className={innerClass} style={innerStyle}>
+                                                                            <img
+                                                                                src={imgSrc}
+                                                                                className="cover-img w-full h-full object-cover"
+                                                                                loading="lazy"
+                                                                                alt={imgDesc || sec.title}
+                                                                            />
+                                                                        </div>
+                                                                    </TiltCard>
+                                                                );
+                                                            })
+                                                        ) : (
+                                                            <div className="flex items-center justify-center h-full w-full text-white/40 text-xs tracking-wider uppercase font-body">
+                                                                {sectionsLoading ? 'Loading images...' : 'No images available'}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </Reveal>
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    <div className="flex items-center justify-center gap-3 mt-7 mb-28">
+                        {sections.map((sec, idx) => (
+                            <button
+                                key={sec.title}
+                                onClick={() => setActiveSection(idx)}
+                                aria-label={`Show ${sec.title}`}
+                                className={`focus-ring h-1.5 rounded-full transition-all duration-500 ${activeSection === idx ? 'w-8 bg-[#232C97] shadow-[0_0_10px_rgba(35,44,151,0.3)]' : 'w-1.5 bg-[#232C97]/20 hover:bg-[#232C97]/40'}`}
+                            />
+                        ))}
+                    </div>
+
+                    {/* 3. DYNAMIC MAGAZINE GALLERY ARCHIVE */}
+                    <div className="w-full text-left" id="editions-archive">
+                        <Reveal className="flex items-end justify-between mb-16 flex-wrap gap-6" as="div">
+                            <div>
+                                <p className="text-[#666666] text-[14px] font-body font-medium tracking-[0.3em] uppercase mb-3">The Archives</p>
+                                <h3 className="text-[48px] font-accent font-bold text-[#232C97] m-0">Our Editions</h3>
+                            </div>
+                            <p className="text-[#666666] text-[16px] font-light max-w-xs text-right hidden md:block">
+                                Every issue — written, shot and laid out entirely by students.
+                            </p>
+                        </Reveal>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-y-20 gap-x-10 w-full">
+                            {magazines && magazines.length > 0 ? (
+                                magazines.map((item, idx) => (
+                                    <Reveal key={item.id} delay={(idx % 3) * 120}>
+                                        <div
+                                            role="button"
+                                            tabIndex={0}
+                                            onClick={() => handleOpenReader(item)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter' || e.key === ' ') {
+                                                    e.preventDefault();
+                                                    handleOpenReader(item);
+                                                }
+                                            }}
+                                            className="focus-ring flex flex-col items-center sm:items-start w-full mx-auto group cursor-pointer"
+                                        >
+                                            <TiltCard
+                                                style={{ perspective: '1200px' }}
+                                                className="relative w-full max-w-[340px] aspect-[3/4] overflow-hidden bg-gradient-to-br from-white to-[#F0F2FA] border border-[#232C97]/10 group-hover:border-[#232C97]/30 shadow-[0_25px_70px_-20px_rgba(35,44,151,0.3)] group-hover:shadow-[0_45px_100px_-20px_rgba(35,44,151,0.5)] transition-all duration-500 group"
+                                            >
+                                                {/* Book Spine Effect */}
+                                                <div className="absolute inset-y-0 left-0 w-[8px] bg-gradient-to-r from-black/40 via-black/10 to-transparent z-20 pointer-events-none"></div>
+                                                <div className="absolute inset-y-0 left-[8px] w-[1px] bg-white/20 z-20 pointer-events-none"></div>
+
+                                                <div className="absolute inset-0 w-full h-full overflow-hidden">
+                                                    <img
+                                                        src={item.coverImage}
+                                                        alt={item.issue || item.title}
+                                                        className="cover-img w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                                                        loading="lazy"
+                                                    />
+                                                    {/* Glossy Sweep on Hover */}
+                                                    <div className="absolute top-0 left-0 w-full h-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+                                                        <div className="absolute top-0 left-[-150%] w-[50%] h-full bg-gradient-to-r from-transparent via-white/30 to-transparent transform skew-x-[-20deg] group-hover:left-[250%] transition-all duration-1000 ease-out"></div>
+                                                    </div>
+                                                </div>
+
+                                                <div className="absolute inset-0 bg-gradient-to-tr from-[#232C97]/20 via-transparent to-white/[0.06] pointer-events-none"></div>
+                                                <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[#232C97]/95 via-[#232C97]/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+
+                                                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-500">
+                                                    <span className="shine inline-flex items-center gap-2 text-white border border-white/70 px-8 py-3.5 rounded-full text-[13px] uppercase tracking-[0.25em] font-body font-medium backdrop-blur-md bg-white/10 translate-y-4 group-hover:translate-y-0 transition-transform duration-500 hover:bg-white hover:text-[#232C97] shadow-lg">
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+                                                            <circle cx="12" cy="12" r="3" />
+                                                        </svg>
+                                                        Read Issue
+                                                    </span>
+                                                </div>
+                                            </TiltCard>
+
+                                            <div className="mt-6 flex flex-col items-center sm:items-start text-center sm:text-left w-full max-w-[340px] transition-transform duration-500 group-hover:-translate-y-1">
+                                                <div className="flex items-center gap-3 mb-3">
+                                                    <span className="text-[#666666] text-[12px] font-body tracking-[0.2em] uppercase">
+                                                        {item.issue || 'Print Edition'}
+                                                    </span>
+                                                    <span className="w-1 h-1 rounded-full bg-[#232C97]/20"></span>
+                                                    <span className="text-[#666666] text-[12px] font-light tracking-wide">
+                                                        {item.date || 'Jan 2026'}
+                                                    </span>
+                                                </div>
+                                                <h2 className="text-[30px] font-accent font-bold text-[#232C97] m-0 p-0 leading-snug group-hover:text-[#1a1f6e] transition-colors duration-300">
+                                                    {item.title || 'Untitled Issue'}
+                                                </h2>
+                                                <p className="text-[#666666] text-[15px] tracking-wide mt-2 font-light line-clamp-2">
+                                                    {item.summary || 'Ft. Team Impact'}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </Reveal>
+                                ))
+                            ) : (
+                                <div className="col-span-full py-20 flex flex-col items-center justify-center bg-[#232C97]/5 rounded-[24px] border border-[#232C97]/10 shadow-[0_15px_45px_-15px_rgba(35,44,151,0.15)]">
+                                    <span className="text-4xl mb-4 opacity-50">📭</span>
+                                    <p className="text-[#666666] font-light tracking-wider">No compiled publications discovered.</p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                </div>
             </div>
-        </div>
+        </>
     );
 };
 
 export default Magazine;
-
