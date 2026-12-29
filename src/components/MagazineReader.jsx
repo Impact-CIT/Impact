@@ -1,64 +1,344 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback, createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
 import HTMLFlipBook from 'react-pageflip';
-import { Document, Page, pdfjs } from 'react-pdf';
+import { Document, pdfjs, useDocumentContext } from 'react-pdf';
 
-// Initialize PDFJS Worker
-pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+// Use the exact pdfjs-dist worker bundled with react-pdf (served by vite.config.js in dev & emitted to dist/assets in build)
+pdfjs.GlobalWorkerOptions.workerSrc = '/assets/pdf.worker.min.mjs';
 
-const PdfPage = React.forwardRef(({ pageNumber, width, ...props }, ref) => (
-    <div
-        ref={ref}
-        {...props}
-        className={`pdf-page-container ${props.className || ''}`}
-        style={{
-            ...props.style,
-            backgroundColor: 'white',
-            position: 'relative',
-            overflow: 'hidden',
-        }}
-    >
-        <Page
-            pageNumber={pageNumber}
-            width={width}
-            renderTextLayer={false}
-            renderAnnotationLayer={false}
-            loading={<div style={{ width: '100%', height: '100%', background: '#FAFAFA' }} />}
-        />
-    </div>
-));
+// Memoized options so <Document /> never reloads on re-renders.
+// disableAutoFetch streams only needed byte ranges first instead of downloading 30-70 MB up front.
+const PDF_DOCUMENT_OPTIONS = {
+    disableAutoFetch: true,
+    disableStream: false,
+    rangeChunkSize: 524288,
+};
+
+const MAX_CANVAS_SIDE = 4600;
+const MAX_CANVAS_PIXELS = 16_000_000;
+const MIN_ZOOM = 50;
+const MAX_ZOOM = 300;
+const ZOOM_STEP = 25;
+
+const ReaderViewportContext = createContext({
+    currentPage: 1,
+    viewMode: 'single',
+    pageWidth: 520,
+    pageHeight: 680,
+    baseDpr: 1.5,
+    renderZoomScale: 1,
+});
+
+// Renders a PDF page into an offscreen canvas at true zoom resolution and swaps it in atomically,
+// eliminating both blurry CSS upscaling and the white flash during high-DPI re-renders.
+const PdfCanvas = ({ pageNumber, pageWidth, effectiveDpr }) => {
+    const { pdf } = useDocumentContext();
+    const canvasRef = useRef(null);
+    const [status, setStatus] = useState('loading'); // 'loading' | 'ready' | 'error'
+    const hasRenderedRef = useRef(false);
+
+    useEffect(() => {
+        if (!pdf || !pageNumber) return undefined;
+
+        let cancelled = false;
+        let renderTask = null;
+        let offscreen = null;
+
+        if (!hasRenderedRef.current) {
+            setStatus('loading');
+        }
+
+        const draw = async () => {
+            try {
+                const page = await pdf.getPage(pageNumber);
+                if (cancelled) return;
+
+                const baseViewport = page.getViewport({ scale: 1 });
+                if (baseViewport.width <= 0 || baseViewport.height <= 0) return;
+
+                const cssScale = pageWidth / baseViewport.width;
+                let pixelScale = cssScale * effectiveDpr;
+
+                // Keep backing canvas crisp while staying safely inside browser GPU limits
+                const rawW = baseViewport.width * pixelScale;
+                const rawH = baseViewport.height * pixelScale;
+                const maxSide = Math.max(rawW, rawH);
+                if (maxSide > MAX_CANVAS_SIDE) {
+                    pixelScale *= MAX_CANVAS_SIDE / maxSide;
+                }
+                const area = baseViewport.width * pixelScale * baseViewport.height * pixelScale;
+                if (area > MAX_CANVAS_PIXELS) {
+                    pixelScale *= Math.sqrt(MAX_CANVAS_PIXELS / area);
+                }
+
+                const viewport = page.getViewport({ scale: pixelScale });
+                const targetW = Math.max(1, Math.floor(viewport.width));
+                const targetH = Math.max(1, Math.floor(viewport.height));
+
+                offscreen = document.createElement('canvas');
+                offscreen.width = targetW;
+                offscreen.height = targetH;
+                const offCtx = offscreen.getContext('2d', { alpha: false });
+                if (!offCtx) return;
+
+                offCtx.fillStyle = '#FFFFFF';
+                offCtx.fillRect(0, 0, targetW, targetH);
+
+                renderTask = page.render({
+                    canvas: offscreen,
+                    canvasContext: offCtx,
+                    viewport,
+                });
+
+                await renderTask.promise;
+                if (cancelled) return;
+
+                const visibleCanvas = canvasRef.current;
+                if (visibleCanvas) {
+                    visibleCanvas.width = targetW;
+                    visibleCanvas.height = targetH;
+                    const visCtx = visibleCanvas.getContext('2d', { alpha: false });
+                    if (visCtx) {
+                        visCtx.drawImage(offscreen, 0, 0);
+                    }
+                }
+
+                hasRenderedRef.current = true;
+                setStatus('ready');
+            } catch (err) {
+                if (cancelled || err?.name === 'RenderingCancelledException') return;
+                console.error(`Error rendering page ${pageNumber}:`, err);
+                if (!hasRenderedRef.current) {
+                    setStatus('error');
+                }
+            } finally {
+                if (offscreen) {
+                    offscreen.width = 0;
+                    offscreen.height = 0;
+                }
+            }
+        };
+
+        draw();
+
+        return () => {
+            cancelled = true;
+            if (renderTask) {
+                try {
+                    renderTask.cancel();
+                } catch {
+                    // ignore already-completed task
+                }
+            }
+        };
+    }, [pdf, pageNumber, pageWidth, effectiveDpr]);
+
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        return () => {
+            if (canvas) {
+                canvas.width = 0;
+                canvas.height = 0;
+            }
+        };
+    }, []);
+
+    return (
+        <>
+            <canvas
+                ref={canvasRef}
+                style={{
+                    position: 'absolute',
+                    inset: 0,
+                    width: '100%',
+                    height: '100%',
+                    display: 'block',
+                    userSelect: 'none',
+                    opacity: status === 'ready' ? 1 : 0,
+                }}
+            />
+            {status === 'loading' && (
+                <div
+                    style={{
+                        width: '100%',
+                        height: '100%',
+                        background: '#FAFAFA',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '10px',
+                        color: 'rgba(35,44,151,0.45)',
+                    }}
+                >
+                    <div
+                        className="animate-spin"
+                        style={{
+                            width: '26px',
+                            height: '26px',
+                            borderRadius: '50%',
+                            borderTop: '2px solid #232C97',
+                            borderBottom: '2px solid rgba(35,44,151,0.15)',
+                            borderLeft: '2px solid transparent',
+                            borderRight: '2px solid transparent',
+                        }}
+                    />
+                    <span style={{ fontSize: '10px', letterSpacing: '0.2em', textTransform: 'uppercase' }}>
+                        Page {pageNumber}
+                    </span>
+                </div>
+            )}
+            {status === 'error' && (
+                <div
+                    style={{
+                        width: '100%',
+                        height: '100%',
+                        background: '#FAFAFA',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#666666',
+                        fontSize: '12px',
+                    }}
+                >
+                    Unable to render page {pageNumber}
+                </div>
+            )}
+        </>
+    );
+};
+
+const PdfPage = React.forwardRef(({ pageNumber, ...props }, ref) => {
+    const { currentPage, viewMode, pageWidth, pageHeight, baseDpr, renderZoomScale } = useContext(ReaderViewportContext);
+    const windowBefore = viewMode === 'double' ? 2 : 1;
+    const windowAfter = viewMode === 'double' ? 3 : 2;
+    const shouldRender = pageNumber >= currentPage - windowBefore && pageNumber <= currentPage + windowAfter;
+
+    // Only re-render currently visible page(s) at full zoom resolution to keep flipping fast & memory light.
+    const isCurrentSpread =
+        pageNumber === currentPage ||
+        (viewMode === 'double' && currentPage > 1 && pageNumber === currentPage + 1);
+    const effectiveDpr = isCurrentSpread ? baseDpr * Math.max(1, renderZoomScale) : baseDpr;
+
+    return (
+        <div
+            ref={ref}
+            {...props}
+            className={`pdf-page-container ${props.className || ''}`}
+            style={{
+                ...props.style,
+                width: `${pageWidth}px`,
+                height: `${pageHeight}px`,
+                backgroundColor: '#FFFFFF',
+                position: 'relative',
+                overflow: 'hidden',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+            }}
+        >
+            {shouldRender ? (
+                <PdfCanvas
+                    pageNumber={pageNumber}
+                    pageWidth={pageWidth}
+                    effectiveDpr={effectiveDpr}
+                />
+            ) : (
+                <div
+                    style={{
+                        width: '100%',
+                        height: '100%',
+                        background: '#FAFAFA',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: 'rgba(35,44,151,0.18)',
+                        fontSize: '11px',
+                        letterSpacing: '0.25em',
+                        textTransform: 'uppercase',
+                    }}
+                >
+                    {pageNumber}
+                </div>
+            )}
+        </div>
+    );
+});
 PdfPage.displayName = 'PdfPage';
+
+const formatMb = (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
 const MagazineReader = ({ magazine, onClose }) => {
     const [currentPage, setCurrentPage] = useState(1);
-    const [totalPageCount, setTotalPageCount] = useState(48);
+    const [totalPageCount, setTotalPageCount] = useState(0);
+    const [pageAspect, setPageAspect] = useState(null); // height / width
     const [zoomLevel, setZoomLevel] = useState(100);
-    const [viewMode, setViewMode] = useState('double');
-    const [pdfPageWidth, setPdfPageWidth] = useState(540);
-    const flipBookRef = useRef(null);
+    const [renderZoomScale, setRenderZoomScale] = useState(1);
+    const [viewMode, setViewMode] = useState('single');
+    const [stageSize, setStageSize] = useState({ width: 1000, height: 640 });
+    const [loadProgress, setLoadProgress] = useState({ loaded: 0, total: 0 });
+    const [loadError, setLoadError] = useState(null);
+    const [retryCount, setRetryCount] = useState(0);
 
-    useEffect(() => {
-        const updateWidth = () => {
-            const screenW = window.innerWidth;
-            if (screenW >= 1400) setPdfPageWidth(680);
-            else if (screenW >= 1200) setPdfPageWidth(600);
-            else if (screenW >= 900) setPdfPageWidth(520);
-            else if (screenW >= 600) setPdfPageWidth(420);
-            else setPdfPageWidth(340);
-        };
-        updateWidth();
-        window.addEventListener('resize', updateWidth);
-        return () => window.removeEventListener('resize', updateWidth);
+    const flipBookRef = useRef(null);
+    const stageRef = useRef(null);
+    const activeMagKeyRef = useRef(null);
+
+    const magKey = magazine ? `${magazine.id}-${magazine.pdfLink}` : null;
+    activeMagKeyRef.current = magKey;
+
+    const baseDpr = useMemo(() => {
+        if (typeof window === 'undefined') return 1.5;
+        return Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2);
     }, []);
 
-    // Reset page to 1 when magazine changes
+    // Debounce high-DPI PDF re-render so rapid zoom clicks only render once at the final zoom level.
     useEffect(() => {
-        if (magazine) {
-            setCurrentPage(1);
-        }
+        const timer = setTimeout(() => {
+            setRenderZoomScale(zoomLevel / 100);
+        }, 150);
+        return () => clearTimeout(timer);
+    }, [zoomLevel]);
+
+    // Track real available stage dimensions so every page fits cleanly without overflow
+    useEffect(() => {
+        if (!magazine || !stageRef.current) return undefined;
+
+        const updateStage = () => {
+            const el = stageRef.current;
+            if (!el) return;
+            const rect = el.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                setStageSize({ width: rect.width, height: rect.height });
+            }
+        };
+
+        updateStage();
+        const ro = new ResizeObserver(updateStage);
+        ro.observe(stageRef.current);
+        window.addEventListener('resize', updateStage);
+
+        return () => {
+            ro.disconnect();
+            window.removeEventListener('resize', updateStage);
+        };
     }, [magazine]);
 
-    // Lock body scroll when open
+    // Reset reader state when magazine changes
+    useEffect(() => {
+        if (!magazine) return;
+        setCurrentPage(1);
+        setTotalPageCount(0);
+        setPageAspect(null);
+        setZoomLevel(100);
+        setRenderZoomScale(1);
+        setViewMode('single');
+        setLoadProgress({ loaded: 0, total: 0 });
+        setLoadError(null);
+        setRetryCount(0);
+    }, [magKey, magazine]);
+
+    // Lock body scroll while open
     useEffect(() => {
         if (!magazine) return undefined;
         document.body.style.overflow = 'hidden';
@@ -67,38 +347,154 @@ const MagazineReader = ({ magazine, onClose }) => {
         };
     }, [magazine]);
 
-    // ESC to close
+    const handleNextPage = useCallback(() => {
+        flipBookRef.current?.pageFlip()?.flipNext();
+    }, []);
+
+    const handlePrevPage = useCallback(() => {
+        flipBookRef.current?.pageFlip()?.flipPrev();
+    }, []);
+
+    // Keyboard controls: Escape to close, Left/Right to flip, +/-/0 for zoom
     useEffect(() => {
         if (!magazine) return undefined;
         const handleKeyDown = (e) => {
-            if (e.key === 'Escape') onClose();
+            if (e.key === 'Escape') {
+                onClose();
+            } else if (e.key === 'ArrowRight') {
+                handleNextPage();
+            } else if (e.key === 'ArrowLeft') {
+                handlePrevPage();
+            } else if (e.key === '+' || e.key === '=') {
+                setZoomLevel((z) => Math.min(MAX_ZOOM, z + ZOOM_STEP));
+            } else if (e.key === '-') {
+                setZoomLevel((z) => Math.max(MIN_ZOOM, z - ZOOM_STEP));
+            } else if (e.key === '0') {
+                setZoomLevel(100);
+            }
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [magazine, onClose]);
+    }, [magazine, onClose, handleNextPage, handlePrevPage]);
+
+    const onDocumentLoadProgress = useCallback(({ loaded, total }) => {
+        setLoadProgress({ loaded: loaded || 0, total: total || 0 });
+    }, []);
+
+    const onDocumentLoadSuccess = useCallback(async (pdfDoc) => {
+        const expectedKey = activeMagKeyRef.current;
+        setLoadError(null);
+
+        try {
+            const page1 = await pdfDoc.getPage(1);
+            if (activeMagKeyRef.current !== expectedKey) return;
+
+            const vp = page1.getViewport({ scale: 1 });
+            const ratio = vp.width > 0 ? vp.height / vp.width : 1.294;
+            const isLandscape = vp.width > vp.height;
+
+            setPageAspect(ratio);
+            setTotalPageCount(pdfDoc.numPages);
+            // Landscape PDFs are already two-page spreads, so default them to single-page view.
+            // Portrait PDFs default to a book spread on desktop and single page on smaller screens.
+            if (isLandscape) {
+                setViewMode('single');
+            } else {
+                setViewMode(window.innerWidth >= 900 ? 'double' : 'single');
+            }
+        } catch (err) {
+            if (activeMagKeyRef.current !== expectedKey) return;
+            setPageAspect(1.294);
+            setTotalPageCount(pdfDoc.numPages);
+            setViewMode('single');
+            console.warn('Could not read page 1 viewport:', err);
+        }
+    }, []);
+
+    const onDocumentLoadError = useCallback((err) => {
+        console.error('Error loading PDF in MagazineReader:', err);
+        setLoadError(err || new Error('Unknown PDF loading error'));
+    }, []);
+
+    const onPageFlip = useCallback((e) => {
+        setCurrentPage((e?.data ?? 0) + 1);
+    }, []);
+
+    const handleSliderChange = useCallback((e) => {
+        const pageNum = parseInt(e.target.value, 10);
+        if (Number.isNaN(pageNum)) return;
+        setCurrentPage(pageNum);
+        flipBookRef.current?.pageFlip()?.turnToPage(Math.max(0, pageNum - 1));
+    }, []);
+
+    // Compute exact fit dimensions inside stageSize
+    const bookSize = useMemo(() => {
+        const aspect = pageAspect || 1.294;
+        const padX = stageSize.width < 640 ? 24 : 56;
+        const padY = stageSize.height < 520 ? 20 : 36;
+        const availW = Math.max(240, stageSize.width - padX);
+        const availH = Math.max(220, stageSize.height - padY);
+        const pagesWide = viewMode === 'double' ? 2 : 1;
+
+        let pageWidth = Math.min(availW / pagesWide, availH / aspect);
+        let pageHeight = pageWidth * aspect;
+
+        pageWidth = Math.max(180, Math.floor(pageWidth));
+        pageHeight = Math.max(130, Math.floor(pageHeight));
+
+        return {
+            pageWidth,
+            pageHeight,
+            wrapperWidth: pageWidth * pagesWide,
+            wrapperHeight: pageHeight,
+        };
+    }, [pageAspect, stageSize.width, stageSize.height, viewMode]);
+
+    // Stable array of page nodes so HTMLFlipBook never re-initializes on page flips
+    const flipPages = useMemo(() => {
+        if (totalPageCount <= 0) return [];
+        return Array.from({ length: totalPageCount }, (_, index) => (
+            <PdfPage key={index + 1} pageNumber={index + 1} />
+        ));
+    }, [totalPageCount]);
+
+    const contextValue = useMemo(
+        () => ({
+            currentPage,
+            viewMode,
+            pageWidth: bookSize.pageWidth,
+            pageHeight: bookSize.pageHeight,
+            baseDpr,
+            renderZoomScale,
+        }),
+        [currentPage, viewMode, bookSize.pageWidth, bookSize.pageHeight, baseDpr, renderZoomScale]
+    );
 
     if (!magazine) return null;
 
-    const onDocumentLoadSuccess = ({ numPages }) => setTotalPageCount(numPages);
-    const onPageFlip = (e) => setCurrentPage(e.data + 1);
+    const isLocalPdf = Boolean(magazine.pdfLink?.startsWith('/assets/'));
+    const zoomScale = zoomLevel / 100;
+    const scaledWidth = Math.round(bookSize.wrapperWidth * zoomScale);
+    const scaledHeight = Math.round(bookSize.wrapperHeight * zoomScale);
+    const sliderPercent = totalPageCount > 1 ? ((currentPage - 1) / (totalPageCount - 1)) * 100 : 0;
+    const progressPercent =
+        loadProgress.total > 0 ? Math.min(100, Math.round((loadProgress.loaded / loadProgress.total) * 100)) : null;
 
-    const handleNextPage = () => flipBookRef.current?.pageFlip().flipNext();
-    const handlePrevPage = () => flipBookRef.current?.pageFlip().flipPrev();
+    const pageLabel = (() => {
+        if (totalPageCount <= 0) return '—';
+        if (viewMode === 'double' && currentPage > 1 && currentPage < totalPageCount) {
+            return `${currentPage}–${currentPage + 1} / ${totalPageCount}`;
+        }
+        return `${currentPage} / ${totalPageCount}`;
+    })();
 
-    const handleSliderChange = (e) => {
-        const pageNum = parseInt(e.target.value, 10);
-        setCurrentPage(pageNum);
-        flipBookRef.current?.pageFlip().turnToPage(pageNum - 1);
-    };
+    const isLandscapePdf = pageAspect !== null && pageAspect < 0.95;
 
     return createPortal(
         <div
             style={{
                 position: 'fixed',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
+                inset: 0,
                 zIndex: 99999,
                 display: 'flex',
                 flexDirection: 'column',
@@ -109,41 +505,40 @@ const MagazineReader = ({ magazine, onClose }) => {
                 fontFamily: 'Inter, system-ui, sans-serif',
             }}
         >
+            {/* Top Header Bar */}
             <div
                 style={{
                     width: '100%',
-                    flex: 1,
+                    height: '60px',
+                    background: '#FFFFFF',
+                    borderBottom: '1px solid rgba(35,44,151,0.1)',
+                    padding: '0 24px',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    position: 'relative',
-                    background: '#FFFFFF',
-                    overflow: 'auto',
+                    justifyContent: 'space-between',
+                    gap: '16px',
+                    flexShrink: 0,
+                    zIndex: 30,
                 }}
             >
-                {/* Close Button */}
                 <button
                     onClick={onClose}
                     style={{
-                        position: 'absolute',
-                        top: '24px',
-                        left: '24px',
                         background: 'rgba(35,44,151,0.05)',
-                        backdropFilter: 'blur(12px)',
                         color: '#232C97',
-                        padding: '10px 20px',
+                        padding: '8px 18px',
                         borderRadius: '9999px',
                         border: '1px solid rgba(35,44,151,0.15)',
                         fontSize: '11px',
-                        letterSpacing: '0.2em',
+                        letterSpacing: '0.18em',
                         textTransform: 'uppercase',
                         fontWeight: 500,
                         cursor: 'pointer',
-                        zIndex: 50,
                         display: 'flex',
                         alignItems: 'center',
                         gap: '8px',
-                        transition: 'all 0.3s',
+                        transition: 'all 0.25s',
+                        whiteSpace: 'nowrap',
                     }}
                     onMouseEnter={(e) => {
                         e.currentTarget.style.background = 'rgba(35,44,151,0.1)';
@@ -154,13 +549,81 @@ const MagazineReader = ({ magazine, onClose }) => {
                         e.currentTarget.style.color = '#232C97';
                     }}
                 >
-                    <span style={{ fontSize: '18px', lineHeight: 1 }}>&times;</span> Close Reader
+                    <span style={{ fontSize: '16px', lineHeight: 1 }}>&times;</span> Close Reader
                 </button>
 
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0 }}>
+                    <span
+                        style={{
+                            fontFamily: "'Cormorant Garamond', serif",
+                            fontSize: '20px',
+                            fontWeight: 700,
+                            color: '#232C97',
+                            lineHeight: 1.1,
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                        }}
+                    >
+                        {magazine.title || 'Impact Magazine'}
+                    </span>
+                    <span
+                        style={{
+                            fontSize: '10px',
+                            letterSpacing: '0.2em',
+                            textTransform: 'uppercase',
+                            color: '#666666',
+                            marginTop: '2px',
+                        }}
+                    >
+                        {magazine.issue || 'Digital Edition'}
+                        {isLandscapePdf ? ' · Spread View' : ''}
+                    </span>
+                </div>
+
+                {magazine.pdfLink ? (
+                    <a
+                        href={magazine.pdfLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                            color: '#232C97',
+                            fontSize: '10px',
+                            letterSpacing: '0.18em',
+                            textTransform: 'uppercase',
+                            fontWeight: 600,
+                            textDecoration: 'none',
+                            padding: '8px 16px',
+                            borderRadius: '9999px',
+                            border: '1px solid rgba(35,44,151,0.15)',
+                            background: 'transparent',
+                            whiteSpace: 'nowrap',
+                        }}
+                    >
+                        Open PDF ↗
+                    </a>
+                ) : (
+                    <div style={{ width: '96px' }} />
+                )}
+            </div>
+
+            {/* Reader Stage */}
+            <div
+                ref={stageRef}
+                style={{
+                    width: '100%',
+                    flex: 1,
+                    minHeight: 0,
+                    display: 'flex',
+                    position: 'relative',
+                    background: '#F5F6FB',
+                    overflow: 'auto',
+                }}
+            >
                 {/* Soft ambient glow */}
                 <div
                     style={{
-                        position: 'absolute',
+                        position: 'fixed',
                         inset: 0,
                         display: 'flex',
                         alignItems: 'center',
@@ -170,39 +633,43 @@ const MagazineReader = ({ magazine, onClose }) => {
                 >
                     <div
                         style={{
-                            width: '70%',
-                            height: '70%',
+                            width: '65%',
+                            height: '65%',
                             background: '#232C97',
                             opacity: 0.03,
-                            filter: 'blur(150px)',
+                            filter: 'blur(140px)',
                             borderRadius: '50%',
                         }}
                     />
                 </div>
 
-                {/* Flipbook Container */}
                 <div
                     style={{
-                        width: '100%',
+                        margin: 'auto',
+                        padding: '12px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        transition: 'transform 0.3s ease-out',
+                        position: 'relative',
                         zIndex: 10,
-                        transform: `scale(${zoomLevel / 100})`,
                     }}
                 >
                     <Document
+                        key={`${magazine.id}-${retryCount}`}
                         file={magazine.pdfLink}
+                        options={PDF_DOCUMENT_OPTIONS}
+                        onLoadProgress={onDocumentLoadProgress}
                         onLoadSuccess={onDocumentLoadSuccess}
+                        onLoadError={onDocumentLoadError}
                         loading={
                             <div
                                 style={{
                                     display: 'flex',
                                     flexDirection: 'column',
                                     alignItems: 'center',
-                                    gap: '12px',
-                                    color: 'rgba(35,44,151,0.6)',
+                                    gap: '14px',
+                                    color: 'rgba(35,44,151,0.7)',
+                                    padding: '24px',
                                 }}
                             >
                                 <div
@@ -222,11 +689,38 @@ const MagazineReader = ({ magazine, onClose }) => {
                                         fontSize: '11px',
                                         letterSpacing: '0.2em',
                                         textTransform: 'uppercase',
-                                        fontWeight: 300,
+                                        fontWeight: 500,
+                                        margin: 0,
                                     }}
                                 >
-                                    Loading Publication...
+                                    Loading Publication{progressPercent !== null ? ` (${progressPercent}%)` : '...'}
                                 </p>
+                                {loadProgress.loaded > 0 && (
+                                    <div style={{ width: '220px', display: 'flex', flexDirection: 'column', gap: '6px', alignItems: 'center' }}>
+                                        <div
+                                            style={{
+                                                width: '100%',
+                                                height: '4px',
+                                                borderRadius: '9999px',
+                                                background: 'rgba(35,44,151,0.12)',
+                                                overflow: 'hidden',
+                                            }}
+                                        >
+                                            <div
+                                                style={{
+                                                    height: '100%',
+                                                    width: `${progressPercent ?? 20}%`,
+                                                    background: '#232C97',
+                                                    transition: 'width 0.2s ease',
+                                                }}
+                                            />
+                                        </div>
+                                        <span style={{ fontSize: '10px', color: '#666666', letterSpacing: '0.08em' }}>
+                                            {formatMb(loadProgress.loaded)}
+                                            {loadProgress.total > 0 ? ` / ${formatMb(loadProgress.total)}` : ''}
+                                        </span>
+                                    </div>
+                                )}
                             </div>
                         }
                         error={
@@ -237,58 +731,115 @@ const MagazineReader = ({ magazine, onClose }) => {
                                     alignItems: 'center',
                                     gap: '12px',
                                     color: '#D32F2F',
-                                    padding: '24px',
+                                    padding: '28px 32px',
                                     textAlign: 'center',
+                                    background: '#FFFFFF',
+                                    borderRadius: '20px',
+                                    border: '1px solid rgba(35,44,151,0.12)',
+                                    boxShadow: '0 20px 60px -20px rgba(35,44,151,0.2)',
+                                    maxWidth: '460px',
                                 }}
                             >
-                                <p style={{ fontSize: '15px', fontWeight: 600 }}>Unable to load PDF</p>
-                                <p style={{ fontSize: '12px', color: '#666666', maxWidth: '340px' }}>
-                                    Please verify that the PDF file link is accessible.
+                                <p style={{ fontSize: '16px', fontWeight: 600, margin: 0 }}>Unable to load PDF</p>
+                                <p style={{ fontSize: '12px', color: '#666666', margin: 0, lineHeight: 1.5 }}>
+                                    {loadError?.message || 'Please verify that the PDF file link is accessible.'}
                                 </p>
-                                {magazine.pdfLink && (
-                                    <a
-                                        href={magazine.pdfLink}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
+                                {isLocalPdf && (
+                                    <p style={{ fontSize: '11px', color: '#232C97', margin: 0, lineHeight: 1.5 }}>
+                                        If you just started or changed the server, restart <code>npm run dev</code> so local PDFs are served properly.
+                                    </p>
+                                )}
+                                <div style={{ display: 'flex', gap: '10px', marginTop: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                                    <button
+                                        onClick={() => {
+                                            setLoadError(null);
+                                            setLoadProgress({ loaded: 0, total: 0 });
+                                            setRetryCount((c) => c + 1);
+                                        }}
                                         style={{
-                                            marginTop: '8px',
-                                            padding: '8px 18px',
-                                            background: '#232C97',
-                                            color: '#FFF',
+                                            padding: '9px 20px',
+                                            background: 'rgba(35,44,151,0.08)',
+                                            color: '#232C97',
                                             borderRadius: '20px',
+                                            border: '1px solid rgba(35,44,151,0.2)',
                                             fontSize: '11px',
                                             textTransform: 'uppercase',
                                             letterSpacing: '0.15em',
-                                            textDecoration: 'none',
+                                            fontWeight: 600,
+                                            cursor: 'pointer',
                                         }}
                                     >
-                                        Open PDF Directly
-                                    </a>
-                                )}
+                                        Retry
+                                    </button>
+                                    {magazine.pdfLink && (
+                                        <a
+                                            href={magazine.pdfLink}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            style={{
+                                                padding: '9px 20px',
+                                                background: '#232C97',
+                                                color: '#FFF',
+                                                borderRadius: '20px',
+                                                fontSize: '11px',
+                                                textTransform: 'uppercase',
+                                                letterSpacing: '0.15em',
+                                                fontWeight: 600,
+                                                textDecoration: 'none',
+                                            }}
+                                        >
+                                            Open PDF Directly
+                                        </a>
+                                    )}
+                                </div>
                             </div>
                         }
                     >
-                        <HTMLFlipBook
-                            key={viewMode}
-                            ref={flipBookRef}
-                            width={pdfPageWidth}
-                            height={Math.round(pdfPageWidth * 1.3)}
-                            size="fixed"
-                            minWidth={320}
-                            maxWidth={900}
-                            minHeight={400}
-                            maxHeight={1400}
-                            showCover={viewMode === 'double'}
-                            usePortrait={viewMode === 'single'}
-                            startPage={currentPage - 1}
-                            mobileScrollSupport={true}
-                            onFlip={onPageFlip}
-                            className="shadow-[0_30px_100px_rgba(35,44,151,0.15)] rounded-sm overflow-hidden"
-                        >
-                            {Array.from({ length: totalPageCount }, (_, index) => (
-                                <PdfPage key={index} pageNumber={index + 1} width={pdfPageWidth} />
-                            ))}
-                        </HTMLFlipBook>
+                        {totalPageCount > 0 && pageAspect !== null && (
+                            <ReaderViewportContext.Provider value={contextValue}>
+                                <div
+                                    style={{
+                                        width: `${scaledWidth}px`,
+                                        height: `${scaledHeight}px`,
+                                        position: 'relative',
+                                        flexShrink: 0,
+                                    }}
+                                >
+                                    <div
+                                        style={{
+                                            width: `${bookSize.wrapperWidth}px`,
+                                            height: `${bookSize.wrapperHeight}px`,
+                                            transform: `scale(${zoomScale})`,
+                                            transformOrigin: 'top left',
+                                            transition: 'transform 0.2s ease-out',
+                                        }}
+                                    >
+                                        <HTMLFlipBook
+                                            key={`${magazine.id}-${viewMode}-${totalPageCount}-${bookSize.pageWidth}x${bookSize.pageHeight}`}
+                                            ref={flipBookRef}
+                                            width={bookSize.pageWidth}
+                                            height={bookSize.pageHeight}
+                                            size="fixed"
+                                            minWidth={bookSize.pageWidth}
+                                            maxWidth={bookSize.pageWidth}
+                                            minHeight={bookSize.pageHeight}
+                                            maxHeight={bookSize.pageHeight}
+                                            showCover={viewMode === 'double'}
+                                            usePortrait={viewMode === 'single'}
+                                            startPage={Math.max(0, Math.min(currentPage - 1, totalPageCount - 1))}
+                                            flippingTime={650}
+                                            maxShadowOpacity={0.35}
+                                            showPageCorners={true}
+                                            mobileScrollSupport={true}
+                                            onFlip={onPageFlip}
+                                            className="shadow-[0_28px_80px_-20px_rgba(35,44,151,0.28)] rounded-sm"
+                                        >
+                                            {flipPages}
+                                        </HTMLFlipBook>
+                                    </div>
+                                </div>
+                            </ReaderViewportContext.Provider>
+                        )}
                     </Document>
                 </div>
             </div>
@@ -300,13 +851,14 @@ const MagazineReader = ({ magazine, onClose }) => {
                     height: '64px',
                     background: '#FFFFFF',
                     borderTop: '1px solid rgba(35,44,151,0.1)',
-                    padding: '0 32px',
+                    padding: '0 24px',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
+                    gap: '16px',
                     fontSize: '12px',
                     userSelect: 'none',
-                    zIndex: 20,
+                    zIndex: 30,
                     flexShrink: 0,
                 }}
             >
@@ -316,10 +868,10 @@ const MagazineReader = ({ magazine, onClose }) => {
                         alignItems: 'center',
                         color: '#666666',
                         letterSpacing: '0.15em',
-                        fontFamily: 'Inter, sans-serif',
-                        fontSize: '13px',
-                        minWidth: '140px',
+                        fontSize: '12px',
+                        minWidth: '130px',
                         textTransform: 'uppercase',
+                        whiteSpace: 'nowrap',
                     }}
                 >
                     Page{' '}
@@ -327,11 +879,11 @@ const MagazineReader = ({ magazine, onClose }) => {
                         style={{
                             marginLeft: '8px',
                             color: '#232C97',
-                            fontFamily: 'Inter, sans-serif',
+                            fontWeight: 600,
                             letterSpacing: 'normal',
                         }}
                     >
-                        ({currentPage} / {totalPageCount})
+                        ({pageLabel})
                     </span>
                 </div>
 
@@ -339,7 +891,7 @@ const MagazineReader = ({ magazine, onClose }) => {
                     style={{
                         flex: 1,
                         maxWidth: '42rem',
-                        padding: '0 32px',
+                        padding: '0 12px',
                         display: 'flex',
                         alignItems: 'center',
                         position: 'relative',
@@ -348,18 +900,21 @@ const MagazineReader = ({ magazine, onClose }) => {
                     <input
                         type="range"
                         min="1"
-                        max={totalPageCount}
-                        value={currentPage}
+                        max={Math.max(1, totalPageCount)}
+                        value={Math.min(currentPage, Math.max(1, totalPageCount))}
                         step="1"
+                        disabled={totalPageCount <= 1}
                         onChange={handleSliderChange}
+                        aria-label="Jump to page"
                         style={{
                             width: '100%',
                             height: '4px',
                             borderRadius: '8px',
                             appearance: 'none',
-                            cursor: 'pointer',
+                            cursor: totalPageCount > 1 ? 'pointer' : 'default',
                             outline: 'none',
-                            background: `linear-gradient(to right, #232C97 0%, #232C97 ${((currentPage - 1) / (totalPageCount - 1)) * 100}%, #E0E0E0 ${((currentPage - 1) / (totalPageCount - 1)) * 100}%, #E0E0E0 100%)`,
+                            opacity: totalPageCount > 1 ? 1 : 0.4,
+                            background: `linear-gradient(to right, #232C97 0%, #232C97 ${sliderPercent}%, #E0E0E0 ${sliderPercent}%, #E0E0E0 100%)`,
                         }}
                     />
                     <style>{`
@@ -373,43 +928,45 @@ const MagazineReader = ({ magazine, onClose }) => {
                             box-shadow: 0 0 10px rgba(35,44,151,0.3);
                             transition: transform 0.2s;
                         }
-                        input[type=range]:hover::-webkit-slider-thumb {
-                            transform: scale(1.3);
+                        input[type=range]::-webkit-slider-thumb:hover {
+                            transform: scale(1.25);
                             box-shadow: 0 0 12px rgba(35,44,151,0.6);
                         }
                     `}</style>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '32px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px', color: '#232C97' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#232C97' }}>
                         <button
                             onClick={handlePrevPage}
-                            disabled={currentPage === 1}
+                            disabled={totalPageCount <= 0 || currentPage <= 1}
+                            title="Previous Page (←)"
+                            aria-label="Previous Page"
                             style={{
                                 background: 'none',
                                 border: 'none',
                                 color: 'inherit',
                                 fontSize: '14px',
-                                padding: '4px',
-                                cursor: 'pointer',
-                                opacity: currentPage === 1 ? 0.2 : 1,
-                                transition: 'opacity 0.3s',
+                                padding: '4px 6px',
+                                cursor: currentPage <= 1 ? 'default' : 'pointer',
+                                opacity: totalPageCount <= 0 || currentPage <= 1 ? 0.25 : 1,
                             }}
                         >
                             &#9664;
                         </button>
                         <button
                             onClick={handleNextPage}
-                            disabled={currentPage >= totalPageCount}
+                            disabled={totalPageCount <= 0 || currentPage >= totalPageCount}
+                            title="Next Page (→)"
+                            aria-label="Next Page"
                             style={{
                                 background: 'none',
                                 border: 'none',
                                 color: 'inherit',
                                 fontSize: '14px',
-                                padding: '4px',
-                                cursor: 'pointer',
-                                opacity: currentPage >= totalPageCount ? 0.2 : 1,
-                                transition: 'opacity 0.3s',
+                                padding: '4px 6px',
+                                cursor: currentPage >= totalPageCount ? 'default' : 'pointer',
+                                opacity: totalPageCount <= 0 || currentPage >= totalPageCount ? 0.25 : 1,
                             }}
                         >
                             &#9654;
@@ -420,9 +977,9 @@ const MagazineReader = ({ magazine, onClose }) => {
                         style={{
                             display: 'flex',
                             alignItems: 'center',
-                            gap: '16px',
-                            borderLeft: '1px solid rgba(35,44,151,0.1)',
-                            paddingLeft: '24px',
+                            gap: '12px',
+                            borderLeft: '1px solid rgba(35,44,151,0.12)',
+                            paddingLeft: '16px',
                             height: '24px',
                         }}
                     >
@@ -437,11 +994,11 @@ const MagazineReader = ({ magazine, onClose }) => {
                                 background: 'none',
                                 border: 'none',
                                 opacity: viewMode === 'single' ? 1 : 0.3,
-                                transition: 'all 0.3s',
                             }}
                             title="Single Page View"
+                            aria-label="Single Page View"
                         >
-                            <div style={{ width: '12px', height: '22px', border: '2px solid #232C97', borderRadius: '2px' }} />
+                            <div style={{ width: '12px', height: '20px', border: '2px solid #232C97', borderRadius: '2px' }} />
                         </button>
                         <button
                             onClick={() => setViewMode('double')}
@@ -454,13 +1011,13 @@ const MagazineReader = ({ magazine, onClose }) => {
                                 background: 'none',
                                 border: 'none',
                                 opacity: viewMode === 'double' ? 1 : 0.3,
-                                transition: 'all 0.3s',
                             }}
                             title="Double Page Spread View"
+                            aria-label="Double Page Spread View"
                         >
                             <div style={{ display: 'flex', gap: '2px' }}>
-                                <div style={{ width: '9px', height: '22px', border: '2px solid #232C97', borderRadius: '2px' }} />
-                                <div style={{ width: '9px', height: '22px', border: '2px solid #232C97', borderRadius: '2px' }} />
+                                <div style={{ width: '9px', height: '20px', border: '2px solid #232C97', borderRadius: '2px' }} />
+                                <div style={{ width: '9px', height: '20px', border: '2px solid #232C97', borderRadius: '2px' }} />
                             </div>
                         </button>
                     </div>
@@ -469,77 +1026,75 @@ const MagazineReader = ({ magazine, onClose }) => {
                         style={{
                             display: 'flex',
                             alignItems: 'center',
-                            gap: '16px',
-                            borderLeft: '1px solid rgba(35,44,151,0.1)',
-                            paddingLeft: '24px',
+                            gap: '10px',
+                            borderLeft: '1px solid rgba(35,44,151,0.12)',
+                            paddingLeft: '16px',
                             height: '24px',
                         }}
                     >
                         <button
-                            onClick={() => setZoomLevel((z) => Math.max(60, z - 10))}
+                            onClick={() => setZoomLevel((z) => Math.max(MIN_ZOOM, z - ZOOM_STEP))}
+                            title="Zoom Out (-)"
+                            aria-label="Zoom Out"
+                            disabled={zoomLevel <= MIN_ZOOM}
                             style={{
                                 width: '24px',
                                 height: '24px',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                opacity: 0.6,
-                                cursor: 'pointer',
+                                cursor: zoomLevel <= MIN_ZOOM ? 'default' : 'pointer',
+                                opacity: zoomLevel <= MIN_ZOOM ? 0.35 : 1,
                                 background: 'none',
-                                border: 'none',
+                                border: '1.5px solid rgba(35,44,151,0.5)',
+                                borderRadius: '50%',
                                 color: '#232C97',
-                                transition: 'all 0.3s',
+                                fontSize: '14px',
+                                fontWeight: 700,
+                                lineHeight: 1,
                             }}
                         >
-                            <div
-                                style={{
-                                    width: '18px',
-                                    height: '18px',
-                                    border: '2px solid #232C97',
-                                    borderRadius: '50%',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontSize: '16px',
-                                    fontWeight: 'bold',
-                                    paddingBottom: '2px',
-                                }}
-                            >
-                                -
-                            </div>
+                            -
                         </button>
                         <button
-                            onClick={() => setZoomLevel((z) => Math.min(140, z + 10))}
+                            onClick={() => setZoomLevel(100)}
+                            title="Reset Zoom (0)"
+                            style={{
+                                background: 'none',
+                                border: 'none',
+                                color: '#232C97',
+                                fontSize: '11px',
+                                fontWeight: 600,
+                                minWidth: '40px',
+                                cursor: 'pointer',
+                                padding: 0,
+                            }}
+                        >
+                            {zoomLevel}%
+                        </button>
+                        <button
+                            onClick={() => setZoomLevel((z) => Math.min(MAX_ZOOM, z + ZOOM_STEP))}
+                            title="Zoom In (+)"
+                            aria-label="Zoom In"
+                            disabled={zoomLevel >= MAX_ZOOM}
                             style={{
                                 width: '24px',
                                 height: '24px',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                opacity: 0.6,
-                                cursor: 'pointer',
+                                cursor: zoomLevel >= MAX_ZOOM ? 'default' : 'pointer',
+                                opacity: zoomLevel >= MAX_ZOOM ? 0.35 : 1,
                                 background: 'none',
-                                border: 'none',
+                                border: '1.5px solid rgba(35,44,151,0.5)',
+                                borderRadius: '50%',
                                 color: '#232C97',
-                                transition: 'all 0.3s',
+                                fontSize: '14px',
+                                fontWeight: 700,
+                                lineHeight: 1,
                             }}
                         >
-                            <div
-                                style={{
-                                    width: '18px',
-                                    height: '18px',
-                                    border: '2px solid #232C97',
-                                    borderRadius: '50%',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontSize: '14px',
-                                    fontWeight: 'bold',
-                                    paddingBottom: '1px',
-                                }}
-                            >
-                                +
-                            </div>
+                            +
                         </button>
                     </div>
                 </div>

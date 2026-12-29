@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { magazineList } from '../data/mockData';
 import MagazineReader from '../components/MagazineReader';
 
 // ASSET IMPORTS
 import lumosLogo from '../assets/lumos_white.png';
+
+const isMagazineReleased = (item) => Boolean(item && item.pdfLink && item.status !== 'upcoming');
 
 const FontLoader = () => (
     <>
@@ -396,8 +399,7 @@ const Magazine = () => {
     const [searchParams, setSearchParams] = useSearchParams();
     const location = useLocation();
 
-    const [magazines, setMagazines] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [magazines] = useState(magazineList);
 
     const [selectedMagazine, setSelectedMagazine] = useState(null);
 
@@ -434,56 +436,9 @@ const Magazine = () => {
     }, [searchParams, setSearchParams]);
 
     const handleOpenReader = useCallback((item) => {
-        setSelectedMagazine(item);
-    }, []);
-
-    useEffect(() => {
-        const fetchMagazines = async () => {
-            try {
-                setLoading(true);
-                const { data, error } = await supabase
-                    .from('magazines')
-                    .select('*')
-                    .order('created_at', { ascending: false });
-
-                if (error) throw error;
-
-                if (data && data.length > 0) {
-                    const mappedData = data.map(item => {
-                        let formattedDate = 'Jan 2026';
-                        if (item.publish_date) {
-                            try {
-                                const [year, month] = item.publish_date.split('-');
-                                const d = new Date(parseInt(year, 10), parseInt(month, 10) - 1);
-                                formattedDate = d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-                            } catch {
-                                formattedDate = item.publish_date;
-                            }
-                        }
-
-                        return {
-                            id: item.id,
-                            title: item.title,
-                            issue: item.issue_name,
-                            summary: item.summary,
-                            coverImage: item.cover_image_url,
-                            pdfLink: item.pdf_link,
-                            date: formattedDate
-                        };
-                    });
-                    setMagazines(mappedData);
-                } else {
-                    setMagazines([]);
-                }
-            } catch (err) {
-                console.error('Error fetching magazines from Supabase:', err.message);
-                setMagazines([]);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchMagazines();
+        if (isMagazineReleased(item)) {
+            setSelectedMagazine(item);
+        }
     }, []);
 
     useEffect(() => {
@@ -491,9 +446,10 @@ const Magazine = () => {
         if (readParam && magazines && magazines.length > 0) {
             let target = null;
             if (readParam === 'latest' || readParam === 'true') {
-                target = magazines[0];
+                target = magazines.find(isMagazineReleased) || null;
             } else {
-                target = magazines.find(m => m.id === readParam) || magazines[0];
+                const match = magazines.find(m => m.id === readParam);
+                target = isMagazineReleased(match) ? match : null;
             }
             if (target) {
                 handleOpenReader(target);
@@ -561,14 +517,6 @@ const Magazine = () => {
         window.addEventListener('keydown', handleKey);
         return () => window.removeEventListener('keydown', handleKey);
     }, [selectedMagazine]);
-
-    if (loading) {
-        return (
-            <div className="w-full min-h-screen flex justify-center items-center bg-[#FAFAFA]">
-                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#232C97]"></div>
-            </div>
-        );
-    }
 
     const collageStyles = [
         { top: '0%', left: '0%', width: '45%', height: '65%', transform: 'rotate(-4deg)' },
@@ -661,8 +609,9 @@ const Magazine = () => {
                                             <Magnetic strength={14}>
                                                 <button
                                                     onClick={() => {
-                                                        if (magazines && magazines.length > 0) {
-                                                            handleOpenReader(magazines[0]);
+                                                        const latestReleased = magazines.find(isMagazineReleased);
+                                                        if (latestReleased) {
+                                                            handleOpenReader(latestReleased);
                                                         } else {
                                                             const el = document.getElementById('editions-archive');
                                                             if (el) el.scrollIntoView({ behavior: 'smooth' });
@@ -852,89 +801,164 @@ const Magazine = () => {
                         ))}
                     </div>
 
-                    {/* 3. DYNAMIC MAGAZINE GALLERY ARCHIVE */}
+                    {/* 3. MAGAZINE GALLERY ARCHIVE */}
                     <div className="w-full text-left" id="editions-archive">
                         <Reveal className="flex items-end justify-between mb-16 flex-wrap gap-6" as="div">
                             <div>
                                 <p className="text-[#666666] text-[14px] font-body font-medium tracking-[0.3em] uppercase mb-3">The Archives</p>
                                 <h3 className="text-[48px] font-accent font-bold text-[#232C97] m-0">Our Editions</h3>
                             </div>
-                            <p className="text-[#666666] text-[16px] font-light max-w-xs text-right hidden md:block">
-                                Every issue — written, shot and laid out entirely by students.
-                            </p>
+                            <div className="flex flex-col items-start md:items-end gap-3">
+                                <span className="inline-flex items-center gap-2.5 text-[11px] font-body font-medium uppercase tracking-[0.25em] text-[#232C97] bg-[#232C97]/[0.06] border border-[#232C97]/15 px-4 py-2 rounded-full">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[#232C97] pulse-dot"></span>
+                                    {String(magazines.length).padStart(2, '0')} Editions &middot; {magazines.filter(isMagazineReleased).length} Available &middot; {magazines.filter((m) => !isMagazineReleased(m)).length} Upcoming
+                                </span>
+                                <p className="text-[#666666] text-[16px] font-light max-w-xs text-right hidden md:block m-0">
+                                    Every issue — written, shot and laid out entirely by students.
+                                </p>
+                            </div>
                         </Reveal>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-y-20 gap-x-10 w-full">
                             {magazines && magazines.length > 0 ? (
-                                magazines.map((item, idx) => (
-                                    <Reveal key={item.id} delay={(idx % 3) * 120}>
-                                        <div
-                                            role="button"
-                                            tabIndex={0}
-                                            onClick={() => handleOpenReader(item)}
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter' || e.key === ' ') {
-                                                    e.preventDefault();
-                                                    handleOpenReader(item);
-                                                }
-                                            }}
-                                            className="focus-ring flex flex-col items-center sm:items-start w-full mx-auto group cursor-pointer"
-                                        >
-                                            <TiltCard
-                                                style={{ perspective: '1200px' }}
-                                                className="relative w-full max-w-[340px] aspect-[3/4] overflow-hidden bg-gradient-to-br from-white to-[#F0F2FA] border border-[#232C97]/10 group-hover:border-[#232C97]/30 shadow-[0_25px_70px_-20px_rgba(35,44,151,0.3)] group-hover:shadow-[0_45px_100px_-20px_rgba(35,44,151,0.5)] transition-all duration-500 group"
+                                magazines.map((item, idx) => {
+                                    const released = isMagazineReleased(item);
+                                    const hasCover = Boolean(item.coverImage);
+                                    const editionNum = String(item.editionNumber ?? idx + 1).padStart(2, '0');
+
+                                    return (
+                                        <Reveal key={item.id} delay={(idx % 3) * 120}>
+                                            <div
+                                                role={released ? 'button' : undefined}
+                                                tabIndex={released ? 0 : undefined}
+                                                onClick={released ? () => handleOpenReader(item) : undefined}
+                                                onKeyDown={released ? (e) => {
+                                                    if (e.key === 'Enter' || e.key === ' ') {
+                                                        e.preventDefault();
+                                                        handleOpenReader(item);
+                                                    }
+                                                } : undefined}
+                                                aria-disabled={!released ? true : undefined}
+                                                className={`focus-ring flex flex-col items-center sm:items-start w-full mx-auto group ${released ? 'cursor-pointer' : 'cursor-default'}`}
                                             >
-                                                {/* Book Spine Effect */}
-                                                <div className="absolute inset-y-0 left-0 w-[8px] bg-gradient-to-r from-black/40 via-black/10 to-transparent z-20 pointer-events-none"></div>
-                                                <div className="absolute inset-y-0 left-[8px] w-[1px] bg-white/20 z-20 pointer-events-none"></div>
+                                                <TiltCard
+                                                    style={{ perspective: '1200px' }}
+                                                    className={`relative w-full max-w-[340px] aspect-[3/4] overflow-hidden border transition-all duration-500 group ${
+                                                        released
+                                                            ? 'bg-gradient-to-br from-white to-[#F0F2FA] border-[#232C97]/10 group-hover:border-[#232C97]/30 shadow-[0_25px_70px_-20px_rgba(35,44,151,0.3)] group-hover:shadow-[0_45px_100px_-20px_rgba(35,44,151,0.5)]'
+                                                            : 'bg-gradient-to-br from-[#EEF0F8] via-[#F7F8FD] to-[#E1E5F5] border-[#232C97]/15 group-hover:border-[#232C97]/30 shadow-[0_20px_60px_-25px_rgba(35,44,151,0.22)] group-hover:shadow-[0_30px_80px_-25px_rgba(35,44,151,0.35)]'
+                                                    }`}
+                                                >
+                                                    {/* Book Spine Effect */}
+                                                    <div className={`absolute inset-y-0 left-0 w-[8px] z-20 pointer-events-none ${released ? 'bg-gradient-to-r from-black/40 via-black/10 to-transparent' : 'bg-gradient-to-r from-[#232C97]/25 via-[#232C97]/10 to-transparent'}`}></div>
+                                                    <div className="absolute inset-y-0 left-[8px] w-[1px] bg-white/30 z-20 pointer-events-none"></div>
 
-                                                <div className="absolute inset-0 w-full h-full overflow-hidden">
-                                                    <img
-                                                        src={item.coverImage}
-                                                        alt={item.issue || item.title}
-                                                        className="cover-img w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                                                        loading="lazy"
-                                                    />
-                                                    {/* Glossy Sweep on Hover */}
-                                                    <div className="absolute top-0 left-0 w-full h-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
-                                                        <div className="absolute top-0 left-[-150%] w-[50%] h-full bg-gradient-to-r from-transparent via-white/30 to-transparent transform skew-x-[-20deg] group-hover:left-[250%] transition-all duration-1000 ease-out"></div>
+                                                    {hasCover ? (
+                                                        <div className="absolute inset-0 w-full h-full overflow-hidden">
+                                                            <img
+                                                                src={item.coverImage}
+                                                                alt={item.issue || item.title}
+                                                                className={`cover-img w-full h-full object-cover transition-all duration-700 ${
+                                                                    released
+                                                                        ? 'group-hover:scale-110'
+                                                                        : 'saturate-[0.78] group-hover:saturate-100 group-hover:scale-105'
+                                                                }`}
+                                                                loading="lazy"
+                                                            />
+                                                            {released && (
+                                                                <div className="absolute top-0 left-0 w-full h-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
+                                                                    <div className="absolute top-0 left-[-150%] w-[50%] h-full bg-gradient-to-r from-transparent via-white/30 to-transparent transform skew-x-[-20deg] group-hover:left-[250%] transition-all duration-1000 ease-out"></div>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        <div className="absolute inset-0 w-full h-full flex flex-col items-center justify-center p-8 text-center">
+                                                            <div
+                                                                className="absolute inset-0 opacity-[0.35] pointer-events-none"
+                                                                style={{
+                                                                    backgroundImage: 'linear-gradient(rgba(35,44,151,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(35,44,151,0.06) 1px, transparent 1px)',
+                                                                    backgroundSize: '28px 28px'
+                                                                }}
+                                                            ></div>
+                                                            <span
+                                                                className="absolute -bottom-6 -right-3 font-accent font-bold text-[#232C97]/[0.07] leading-none select-none pointer-events-none"
+                                                                style={{ fontSize: '10rem' }}
+                                                            >
+                                                                {editionNum}
+                                                            </span>
+                                                            <div className="relative z-10 w-16 h-16 rounded-2xl bg-white/80 border border-[#232C97]/15 shadow-[0_12px_30px_-10px_rgba(35,44,151,0.2)] flex items-center justify-center text-[#232C97]/70 mb-5">
+                                                                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                                                    <circle cx="12" cy="12" r="9" />
+                                                                    <polyline points="12 7 12 12 15.5 14" />
+                                                                </svg>
+                                                            </div>
+                                                            <p className="relative z-10 font-accent text-3xl font-bold text-[#232C97] tracking-tight m-0 mb-2">
+                                                                {item.title}
+                                                            </p>
+                                                            <div className="relative z-10 w-10 h-[1px] bg-[#232C97]/25 mb-3"></div>
+                                                            <p className="relative z-10 text-[10px] font-body font-semibold uppercase tracking-[0.3em] text-[#232C97]/65 m-0">
+                                                                Cover On Hold
+                                                            </p>
+                                                            <p className="relative z-10 text-[11px] font-body font-light text-[#666666] mt-2 max-w-[190px] leading-relaxed m-0">
+                                                                Currently in progress with the team
+                                                            </p>
+                                                        </div>
+                                                    )}
+
+                                                    {!released && (
+                                                        <div className="absolute top-4 right-4 z-30">
+                                                            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[9px] font-body font-semibold uppercase tracking-[0.22em] text-white bg-[#232C97]/90 backdrop-blur-md border border-white/25 shadow-[0_8px_20px_-6px_rgba(35,44,151,0.5)]">
+                                                                <span className="w-1.5 h-1.5 rounded-full bg-white/90 pulse-dot"></span>
+                                                                {item.statusLabel || 'Yet to be Released'}
+                                                            </span>
+                                                        </div>
+                                                    )}
+
+                                                    <div className="absolute inset-0 bg-gradient-to-tr from-[#232C97]/15 via-transparent to-white/[0.06] pointer-events-none"></div>
+
+                                                    {released ? (
+                                                        <>
+                                                            <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[#232C97]/95 via-[#232C97]/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                                                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-500">
+                                                                <span className="shine inline-flex items-center gap-2 text-white border border-white/70 px-8 py-3.5 rounded-full text-[13px] uppercase tracking-[0.25em] font-body font-medium backdrop-blur-md bg-white/10 translate-y-4 group-hover:translate-y-0 transition-transform duration-500 hover:bg-white hover:text-[#232C97] shadow-lg">
+                                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                                        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+                                                                        <circle cx="12" cy="12" r="3" />
+                                                                    </svg>
+                                                                    Read Issue
+                                                                </span>
+                                                            </div>
+                                                        </>
+                                                    ) : hasCover ? (
+                                                        <div className="absolute inset-x-0 bottom-0 pt-16 pb-5 px-5 bg-gradient-to-t from-[#1a1f6e]/90 via-[#1a1f6e]/45 to-transparent flex items-end justify-center pointer-events-none">
+                                                            <span className="inline-flex items-center gap-2 text-white/95 border border-white/40 px-4 py-2 rounded-full text-[10px] uppercase tracking-[0.22em] font-body font-medium backdrop-blur-md bg-white/10">
+                                                                Medium Style &middot; Coming Soon
+                                                            </span>
+                                                        </div>
+                                                    ) : null}
+                                                </TiltCard>
+
+                                                <div className="mt-6 flex flex-col items-center sm:items-start text-center sm:text-left w-full max-w-[340px] transition-transform duration-500 group-hover:-translate-y-1">
+                                                    <div className="flex items-center flex-wrap justify-center sm:justify-start gap-3 mb-3">
+                                                        <span className="text-[#666666] text-[12px] font-body tracking-[0.2em] uppercase">
+                                                            {item.issue || 'Print Edition'}
+                                                        </span>
+                                                        <span className="w-1 h-1 rounded-full bg-[#232C97]/20"></span>
+                                                        <span className={`text-[12px] tracking-wide ${released ? 'text-[#666666] font-light' : 'text-[#232C97] font-medium'}`}>
+                                                            {released ? (item.date || 'Published') : (item.statusLabel || 'Yet to be Released')}
+                                                        </span>
                                                     </div>
+                                                    <h2 className="text-[30px] font-accent font-bold text-[#232C97] m-0 p-0 leading-snug group-hover:text-[#1a1f6e] transition-colors duration-300">
+                                                        {item.title || 'Untitled Issue'}
+                                                    </h2>
+                                                    <p className="text-[#666666] text-[15px] tracking-wide mt-2 font-light line-clamp-2">
+                                                        {item.statusNote || item.summary || 'Ft. Team Impact'}
+                                                    </p>
                                                 </div>
-
-                                                <div className="absolute inset-0 bg-gradient-to-tr from-[#232C97]/20 via-transparent to-white/[0.06] pointer-events-none"></div>
-                                                <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[#232C97]/95 via-[#232C97]/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-
-                                                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-500">
-                                                    <span className="shine inline-flex items-center gap-2 text-white border border-white/70 px-8 py-3.5 rounded-full text-[13px] uppercase tracking-[0.25em] font-body font-medium backdrop-blur-md bg-white/10 translate-y-4 group-hover:translate-y-0 transition-transform duration-500 hover:bg-white hover:text-[#232C97] shadow-lg">
-                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
-                                                            <circle cx="12" cy="12" r="3" />
-                                                        </svg>
-                                                        Read Issue
-                                                    </span>
-                                                </div>
-                                            </TiltCard>
-
-                                            <div className="mt-6 flex flex-col items-center sm:items-start text-center sm:text-left w-full max-w-[340px] transition-transform duration-500 group-hover:-translate-y-1">
-                                                <div className="flex items-center gap-3 mb-3">
-                                                    <span className="text-[#666666] text-[12px] font-body tracking-[0.2em] uppercase">
-                                                        {item.issue || 'Print Edition'}
-                                                    </span>
-                                                    <span className="w-1 h-1 rounded-full bg-[#232C97]/20"></span>
-                                                    <span className="text-[#666666] text-[12px] font-light tracking-wide">
-                                                        {item.date || 'Jan 2026'}
-                                                    </span>
-                                                </div>
-                                                <h2 className="text-[30px] font-accent font-bold text-[#232C97] m-0 p-0 leading-snug group-hover:text-[#1a1f6e] transition-colors duration-300">
-                                                    {item.title || 'Untitled Issue'}
-                                                </h2>
-                                                <p className="text-[#666666] text-[15px] tracking-wide mt-2 font-light line-clamp-2">
-                                                    {item.summary || 'Ft. Team Impact'}
-                                                </p>
                                             </div>
-                                        </div>
-                                    </Reveal>
-                                ))
+                                        </Reveal>
+                                    );
+                                })
                             ) : (
                                 <div className="col-span-full py-20 flex flex-col items-center justify-center bg-[#232C97]/5 rounded-[24px] border border-[#232C97]/10 shadow-[0_15px_45px_-15px_rgba(35,44,151,0.15)]">
                                     <span className="text-4xl mb-4 opacity-50">📭</span>

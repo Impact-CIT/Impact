@@ -22,7 +22,98 @@ export const podcastList = [
     }
 ];
 
-export const magazineList = [];
+export const magazineList = [
+    {
+        id: 'edition-7',
+        editionNumber: 7,
+        title: 'Edition 07',
+        issue: 'Edition 07',
+        date: 'Latest Release',
+        summary: 'The seventh edition of Impact Magazine — available to read in the interactive flipbook reader.',
+        coverImage: 'https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/cover_images/edition07.png',
+        pdfLink: '/assets/Magazine_For_Big_Files/Edition-7_compressed.pdf',
+        status: 'released',
+        tags: ['#IMPACT', '#CIT', '#EDITION07', '#STUDENTMADE']
+    },
+    {
+        id: 'edition-6',
+        editionNumber: 6,
+        title: 'Edition 06',
+        issue: 'Medium Style Edition',
+        date: 'Yet to be Released',
+        summary: 'A special Medium-styled edition with a distinct reading format. Cover revealed while the digital viewer is being prepared.',
+        coverImage: 'https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/cover_images/edition06_Medium_Style.webp',
+        pdfLink: null,
+        status: 'upcoming',
+        statusLabel: 'Yet to be Released',
+        statusNote: 'Medium-style format — special viewer coming soon',
+        tags: ['#IMPACT', '#CIT', '#EDITION06', '#MEDIUMSTYLE']
+    },
+    {
+        id: 'edition-5',
+        editionNumber: 5,
+        title: 'Edition 05',
+        issue: 'Edition 05',
+        date: 'Published',
+        summary: 'The fifth edition of Impact Magazine — written, photographed, and designed by the student team.',
+        coverImage: 'https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/cover_images/edition05.png',
+        pdfLink: 'https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/magazine_pdf/Edition-5-compressed.pdf',
+        status: 'released',
+        tags: ['#IMPACT', '#CIT', '#EDITION05', '#STUDENTMADE']
+    },
+    {
+        id: 'edition-4',
+        editionNumber: 4,
+        title: 'Edition 04',
+        issue: 'Edition 04',
+        date: 'Published',
+        summary: 'The fourth edition of Impact Magazine — available to read in the interactive flipbook reader.',
+        coverImage: 'https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/cover_images/edition04.png',
+        pdfLink: '/assets/Magazine_For_Big_Files/Edition-4_compressed.pdf',
+        status: 'released',
+        tags: ['#IMPACT', '#CIT', '#EDITION04', '#STUDENTMADE']
+    },
+    {
+        id: 'edition-3',
+        editionNumber: 3,
+        title: 'Edition 03',
+        issue: 'Edition 03',
+        date: 'Published',
+        summary: 'The third edition of Impact Magazine — campus stories, design spreads, and student voices.',
+        coverImage: 'https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/cover_images/edition03.jpg',
+        pdfLink: 'https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/magazine_pdf/Edition-3-compressed.pdf',
+        status: 'released',
+        tags: ['#IMPACT', '#CIT', '#EDITION03', '#STUDENTMADE']
+    },
+    {
+        id: 'edition-2',
+        editionNumber: 2,
+        title: 'Edition 02',
+        issue: 'Edition 02',
+        date: 'Yet to be Released',
+        summary: 'Currently under progress with the team. Both the cover and digital edition are on hold for release.',
+        coverImage: null,
+        pdfLink: null,
+        status: 'upcoming',
+        statusLabel: 'Yet to be Released',
+        statusNote: 'Cover & issue on hold — team in progress',
+        tags: ['#IMPACT', '#CIT', '#EDITION02', '#INPROGRESS']
+    },
+    {
+        id: 'edition-1',
+        editionNumber: 1,
+        title: 'Edition 01',
+        issue: 'Edition 01',
+        date: 'Yet to be Released',
+        summary: 'Currently under progress with the team. Both the cover and digital edition are on hold for release.',
+        coverImage: null,
+        pdfLink: null,
+        status: 'upcoming',
+        statusLabel: 'Yet to be Released',
+        statusNote: 'Cover & issue on hold — team in progress',
+        tags: ['#IMPACT', '#CIT', '#EDITION01', '#INPROGRESS']
+    }
+];
 
 export const eventList = [
     {
