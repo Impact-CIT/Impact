@@ -14,6 +14,89 @@ const PDF_DOCUMENT_OPTIONS = {
     rangeChunkSize: 524288,
 };
 
+// Matches PDF.js streaming/chunked configuration for linearized PDFs (e.g. OptimisedEdition-3).
+const CHUNKED_RANGE_SIZE = 64 * 1024;
+const CHUNKED_PDF_OPTIONS = {
+    disableRange: false,
+    disableStream: true,
+    disableAutoFetch: true,
+    rangeChunkSize: CHUNKED_RANGE_SIZE,
+};
+
+// Supabase public Storage sends Accept-Ranges: bytes on HEAD/GET but omits Access-Control-Expose-Headers,
+// so browsers hide Accept-Ranges from pdf.js and would otherwise fall back to downloading the whole PDF.
+// Using PDFDataRangeTransport directly fetches explicit 206 Partial Content byte ranges.
+class SupabaseRangeTransport extends pdfjs.PDFDataRangeTransport {
+    constructor(url, length, initialData) {
+        super(length, initialData);
+        this.url = url;
+        this.loadedBytes = initialData?.byteLength || 0;
+        this.controllers = new Set();
+        this.disposed = false;
+    }
+
+    requestDataRange(begin, end) {
+        if (this.disposed || end <= begin) return;
+        const controller = new AbortController();
+        this.controllers.add(controller);
+
+        fetch(this.url, {
+            headers: { Range: `bytes=${begin}-${end - 1}` },
+            signal: controller.signal,
+        })
+            .then(async (res) => {
+                if (res.status !== 206 && res.status !== 200) {
+                    throw new Error(`Range request failed with HTTP ${res.status}`);
+                }
+                const buf = new Uint8Array(await res.arrayBuffer());
+                if (this.disposed || controller.signal.aborted) return;
+                this.loadedBytes = Math.min(this.length, this.loadedBytes + buf.byteLength);
+                this.onDataProgress(this.loadedBytes, this.length);
+                this.onDataRange(begin, buf);
+            })
+            .catch((err) => {
+                if (this.disposed || err?.name === 'AbortError') return;
+                console.error('PDF range chunk fetch failed:', err);
+            })
+            .finally(() => {
+                this.controllers.delete(controller);
+            });
+    }
+
+    abort() {
+        // Only cancel currently in-flight fetches so React.StrictMode double-mounts can reuse this transport.
+        for (const controller of this.controllers) {
+            controller.abort();
+        }
+        this.controllers.clear();
+    }
+
+    dispose() {
+        this.disposed = true;
+        this.abort();
+    }
+}
+
+async function createRangeTransportIfSupported(url, signal) {
+    const headRes = await fetch(url, { method: 'HEAD', signal });
+    const length = Number.parseInt(headRes.headers.get('content-length') || '', 10);
+    if (!headRes.ok || !Number.isInteger(length) || length <= CHUNKED_RANGE_SIZE * 2) {
+        return null;
+    }
+
+    const firstEnd = Math.min(length - 1, CHUNKED_RANGE_SIZE - 1);
+    const probeRes = await fetch(url, {
+        headers: { Range: `bytes=0-${firstEnd}` },
+        signal,
+    });
+    if (probeRes.status !== 206) {
+        return null;
+    }
+
+    const initialChunk = new Uint8Array(await probeRes.arrayBuffer());
+    return new SupabaseRangeTransport(url, length, initialChunk);
+}
+
 const MAX_CANVAS_SIDE = 4600;
 const MAX_CANVAS_PIXELS = 16_000_000;
 const MIN_ZOOM = 50;
@@ -27,12 +110,94 @@ const ReaderViewportContext = createContext({
     pageHeight: 680,
     baseDpr: 1.5,
     renderZoomScale: 1,
+    directPdf: null,
+    pageImages: null,
 });
+
+const WebpPageImage = ({ src, pageNumber }) => {
+    const [status, setStatus] = useState('loading'); // 'loading' | 'ready' | 'error'
+
+    useEffect(() => {
+        setStatus('loading');
+    }, [src]);
+
+    return (
+        <>
+            <img
+                src={src}
+                alt={`Page ${pageNumber}`}
+                decoding="async"
+                draggable={false}
+                onLoad={() => setStatus('ready')}
+                onError={() => setStatus('error')}
+                style={{
+                    position: 'absolute',
+                    inset: 0,
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'contain',
+                    display: 'block',
+                    userSelect: 'none',
+                    opacity: status === 'ready' ? 1 : 0,
+                    transition: 'opacity 0.2s ease',
+                }}
+            />
+            {status === 'loading' && (
+                <div
+                    style={{
+                        width: '100%',
+                        height: '100%',
+                        background: '#FAFAFA',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '10px',
+                        color: 'rgba(35,44,151,0.45)',
+                    }}
+                >
+                    <div
+                        className="animate-spin"
+                        style={{
+                            width: '26px',
+                            height: '26px',
+                            borderRadius: '50%',
+                            borderTop: '2px solid #232C97',
+                            borderBottom: '2px solid rgba(35,44,151,0.15)',
+                            borderLeft: '2px solid transparent',
+                            borderRight: '2px solid transparent',
+                        }}
+                    />
+                    <span style={{ fontSize: '10px', letterSpacing: '0.2em', textTransform: 'uppercase' }}>
+                        Page {pageNumber}
+                    </span>
+                </div>
+            )}
+            {status === 'error' && (
+                <div
+                    style={{
+                        width: '100%',
+                        height: '100%',
+                        background: '#FAFAFA',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#666666',
+                        fontSize: '12px',
+                    }}
+                >
+                    Unable to load page {pageNumber}
+                </div>
+            )}
+        </>
+    );
+};
 
 // Renders a PDF page into an offscreen canvas at true zoom resolution and swaps it in atomically,
 // eliminating both blurry CSS upscaling and the white flash during high-DPI re-renders.
-const PdfCanvas = ({ pageNumber, pageWidth, effectiveDpr }) => {
-    const { pdf } = useDocumentContext();
+const PdfCanvas = ({ pageNumber, pageWidth, effectiveDpr, directPdf }) => {
+    const docContext = useDocumentContext();
+    const pdf = directPdf || docContext?.pdf;
     const canvasRef = useRef(null);
     const [status, setStatus] = useState('loading'); // 'loading' | 'ready' | 'error'
     const hasRenderedRef = useRef(false);
@@ -209,10 +374,11 @@ const PdfCanvas = ({ pageNumber, pageWidth, effectiveDpr }) => {
 };
 
 const PdfPage = React.forwardRef(({ pageNumber, ...props }, ref) => {
-    const { currentPage, viewMode, pageWidth, pageHeight, baseDpr, renderZoomScale } = useContext(ReaderViewportContext);
+    const { currentPage, viewMode, pageWidth, pageHeight, baseDpr, renderZoomScale, directPdf, pageImages } = useContext(ReaderViewportContext);
     const windowBefore = viewMode === 'double' ? 2 : 1;
     const windowAfter = viewMode === 'double' ? 3 : 2;
     const shouldRender = pageNumber >= currentPage - windowBefore && pageNumber <= currentPage + windowAfter;
+    const imageUrl = pageImages ? pageImages[pageNumber - 1] : null;
 
     // Only re-render currently visible page(s) at full zoom resolution to keep flipping fast & memory light.
     const isCurrentSpread =
@@ -238,11 +404,16 @@ const PdfPage = React.forwardRef(({ pageNumber, ...props }, ref) => {
             }}
         >
             {shouldRender ? (
-                <PdfCanvas
-                    pageNumber={pageNumber}
-                    pageWidth={pageWidth}
-                    effectiveDpr={effectiveDpr}
-                />
+                imageUrl ? (
+                    <WebpPageImage src={imageUrl} pageNumber={pageNumber} />
+                ) : (
+                    <PdfCanvas
+                        pageNumber={pageNumber}
+                        pageWidth={pageWidth}
+                        effectiveDpr={effectiveDpr}
+                        directPdf={directPdf}
+                    />
+                )
             ) : (
                 <div
                     style={{
@@ -279,13 +450,20 @@ const MagazineReader = ({ magazine, onClose }) => {
     const [loadProgress, setLoadProgress] = useState({ loaded: 0, total: 0 });
     const [loadError, setLoadError] = useState(null);
     const [retryCount, setRetryCount] = useState(0);
+    const [directPdf, setDirectPdf] = useState(null);
+    const [preparingSource, setPreparingSource] = useState(false);
 
     const flipBookRef = useRef(null);
     const stageRef = useRef(null);
     const activeMagKeyRef = useRef(null);
 
-    const magKey = magazine ? `${magazine.id}-${magazine.pdfLink}` : null;
+    const pageImages = Array.isArray(magazine?.pageImages) && magazine.pageImages.length > 0
+        ? magazine.pageImages
+        : null;
+    const hasPageImages = Boolean(pageImages);
+    const magKey = magazine ? `${magazine.id}-${pageImages?.length || 0}-${magazine.pdfLink || ''}` : null;
     activeMagKeyRef.current = magKey;
+    const useRangeStreaming = !hasPageImages && Boolean(magazine?.useRangeStreaming);
 
     const baseDpr = useMemo(() => {
         if (typeof window === 'undefined') return 1.5;
@@ -335,8 +513,126 @@ const MagazineReader = ({ magazine, onClose }) => {
         setViewMode('single');
         setLoadProgress({ loaded: 0, total: 0 });
         setLoadError(null);
+        setDirectPdf(null);
         setRetryCount(0);
     }, [magKey, magazine]);
+
+    // WebP image-page mode: load page 1 first to determine real aspect ratio & orientation immediately.
+    useEffect(() => {
+        if (!magazine || !pageImages) return undefined;
+
+        let cancelled = false;
+        setLoadError(null);
+        setPreparingSource(true);
+        setLoadProgress({ loaded: 0, total: 0 });
+
+        const img = new Image();
+        img.onload = () => {
+            if (cancelled) return;
+            const ratio = img.naturalWidth > 0 ? img.naturalHeight / img.naturalWidth : 0.647;
+            const isLandscape = img.naturalWidth > img.naturalHeight;
+            setPageAspect(ratio);
+            setTotalPageCount(pageImages.length);
+            setViewMode(isLandscape ? 'single' : window.innerWidth >= 900 ? 'double' : 'single');
+            setPreparingSource(false);
+        };
+        img.onerror = () => {
+            if (cancelled) return;
+            setLoadError(new Error('Unable to load edition cover image. Please check the image URL.'));
+            setPreparingSource(false);
+        };
+        img.src = pageImages[0];
+
+        return () => {
+            cancelled = true;
+            img.onload = null;
+            img.onerror = null;
+        };
+    }, [magazine, magKey, pageImages, retryCount]);
+
+    // Background preload adjacent WebP pages so page flips feel instantaneous.
+    useEffect(() => {
+        if (!pageImages || totalPageCount <= 0) return;
+        const startIdx = Math.max(0, currentPage - 2);
+        const endIdx = Math.min(pageImages.length - 1, currentPage + (viewMode === 'double' ? 3 : 2));
+        for (let i = startIdx; i <= endIdx; i++) {
+            const preload = new Image();
+            preload.src = pageImages[i];
+        }
+    }, [pageImages, totalPageCount, currentPage, viewMode]);
+
+    // Dedicated StrictMode-safe 206 range loader for linearized Supabase PDFs.
+    // Creates a fresh PDFDataRangeTransport + loadingTask per mount so StrictMode never reuses a destroyed transport.
+    useEffect(() => {
+        if (!magazine || hasPageImages || !magazine.pdfLink || !useRangeStreaming) {
+            setDirectPdf(null);
+            if (!hasPageImages) setPreparingSource(false);
+            return undefined;
+        }
+
+        let cancelled = false;
+        let transport = null;
+        let loadingTask = null;
+        const controller = new AbortController();
+
+        setDirectPdf(null);
+        setLoadError(null);
+        setPreparingSource(true);
+
+        (async () => {
+            try {
+                transport = await createRangeTransportIfSupported(magazine.pdfLink, controller.signal);
+                if (cancelled) {
+                    transport?.dispose();
+                    return;
+                }
+
+                if (transport) {
+                    setLoadProgress({ loaded: transport.loadedBytes, total: transport.length });
+                    loadingTask = pdfjs.getDocument({
+                        range: transport,
+                        ...CHUNKED_PDF_OPTIONS,
+                    });
+                } else {
+                    loadingTask = pdfjs.getDocument({
+                        url: magazine.pdfLink,
+                        ...CHUNKED_PDF_OPTIONS,
+                    });
+                }
+
+                loadingTask.onProgress = ({ loaded, total }) => {
+                    if (!cancelled) {
+                        setLoadProgress({ loaded: loaded || 0, total: total || 0 });
+                    }
+                };
+
+                const pdfDoc = await loadingTask.promise;
+                if (cancelled) {
+                    await loadingTask.destroy();
+                    return;
+                }
+
+                setDirectPdf(pdfDoc);
+                setPreparingSource(false);
+                await onDocumentLoadSuccess(pdfDoc);
+            } catch (err) {
+                if (cancelled || err?.name === 'AbortError') return;
+                console.error('Error loading chunked PDF in MagazineReader:', err);
+                setLoadError(err || new Error('Unable to load PDF'));
+                setPreparingSource(false);
+            }
+        })();
+
+        return () => {
+            cancelled = true;
+            controller.abort();
+            transport?.dispose();
+            if (loadingTask) {
+                loadingTask.destroy().catch(() => {});
+            }
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [magazine, magKey, hasPageImages, useRangeStreaming, retryCount]);
 
     // Lock body scroll while open
     useEffect(() => {
@@ -466,8 +762,10 @@ const MagazineReader = ({ magazine, onClose }) => {
             pageHeight: bookSize.pageHeight,
             baseDpr,
             renderZoomScale,
+            directPdf,
+            pageImages,
         }),
-        [currentPage, viewMode, bookSize.pageWidth, bookSize.pageHeight, baseDpr, renderZoomScale]
+        [currentPage, viewMode, bookSize.pageWidth, bookSize.pageHeight, baseDpr, renderZoomScale, directPdf, pageImages]
     );
 
     if (!magazine) return null;
@@ -654,14 +952,8 @@ const MagazineReader = ({ magazine, onClose }) => {
                         zIndex: 10,
                     }}
                 >
-                    <Document
-                        key={`${magazine.id}-${retryCount}`}
-                        file={magazine.pdfLink}
-                        options={PDF_DOCUMENT_OPTIONS}
-                        onLoadProgress={onDocumentLoadProgress}
-                        onLoadSuccess={onDocumentLoadSuccess}
-                        onLoadError={onDocumentLoadError}
-                        loading={
+                    {(() => {
+                        const loadingUI = (
                             <div
                                 style={{
                                     display: 'flex',
@@ -722,8 +1014,9 @@ const MagazineReader = ({ magazine, onClose }) => {
                                     </div>
                                 )}
                             </div>
-                        }
-                        error={
+                        );
+
+                        const errorUI = (
                             <div
                                 style={{
                                     display: 'flex',
@@ -740,11 +1033,13 @@ const MagazineReader = ({ magazine, onClose }) => {
                                     maxWidth: '460px',
                                 }}
                             >
-                                <p style={{ fontSize: '16px', fontWeight: 600, margin: 0 }}>Unable to load PDF</p>
+                                <p style={{ fontSize: '16px', fontWeight: 600, margin: 0 }}>
+                                    {hasPageImages ? 'Unable to load edition' : 'Unable to load PDF'}
+                                </p>
                                 <p style={{ fontSize: '12px', color: '#666666', margin: 0, lineHeight: 1.5 }}>
                                     {loadError?.message || 'Please verify that the PDF file link is accessible.'}
                                 </p>
-                                {isLocalPdf && (
+                                {isLocalPdf && !hasPageImages && (
                                     <p style={{ fontSize: '11px', color: '#232C97', margin: 0, lineHeight: 1.5 }}>
                                         If you just started or changed the server, restart <code>npm run dev</code> so local PDFs are served properly.
                                     </p>
@@ -793,9 +1088,9 @@ const MagazineReader = ({ magazine, onClose }) => {
                                     )}
                                 </div>
                             </div>
-                        }
-                    >
-                        {totalPageCount > 0 && pageAspect !== null && (
+                        );
+
+                        const flipBookUI = totalPageCount > 0 && pageAspect !== null && (
                             <ReaderViewportContext.Provider value={contextValue}>
                                 <div
                                     style={{
@@ -839,8 +1134,35 @@ const MagazineReader = ({ magazine, onClose }) => {
                                     </div>
                                 </div>
                             </ReaderViewportContext.Provider>
-                        )}
-                    </Document>
+                        );
+
+                        if (hasPageImages) {
+                            if (loadError) return errorUI;
+                            if (preparingSource || totalPageCount <= 0 || pageAspect === null) return loadingUI;
+                            return flipBookUI;
+                        }
+
+                        if (useRangeStreaming) {
+                            if (loadError) return errorUI;
+                            if (preparingSource || !directPdf || totalPageCount <= 0 || pageAspect === null) return loadingUI;
+                            return flipBookUI;
+                        }
+
+                        return (
+                            <Document
+                                key={`${magazine.id}-${retryCount}`}
+                                file={magazine.pdfLink}
+                                options={PDF_DOCUMENT_OPTIONS}
+                                onLoadProgress={onDocumentLoadProgress}
+                                onLoadSuccess={onDocumentLoadSuccess}
+                                onLoadError={onDocumentLoadError}
+                                loading={loadingUI}
+                                error={errorUI}
+                            >
+                                {flipBookUI}
+                            </Document>
+                        );
+                    })()}
                 </div>
             </div>
 

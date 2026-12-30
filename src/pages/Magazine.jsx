@@ -7,7 +7,7 @@ import MagazineReader from '../components/MagazineReader';
 // ASSET IMPORTS
 import lumosLogo from '../assets/lumos_white.png';
 
-const isMagazineReleased = (item) => Boolean(item && item.pdfLink && item.status !== 'upcoming');
+const isMagazineReleased = (item) => Boolean(item && (item.pdfLink || (item.pageImages && item.pageImages.length > 0)) && item.status !== 'upcoming');
 
 const FontLoader = () => (
     <>

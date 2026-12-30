@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { magazineList, podcastList } from '../data/mockData';
 import MagazineReader from '../components/MagazineReader';
 
-const isMagazineReleased = (mag) => Boolean(mag && mag.pdfLink && mag.status !== 'upcoming');
+const isMagazineReleased = (mag) => Boolean(mag && (mag.pdfLink || (mag.pageImages && mag.pageImages.length > 0)) && mag.status !== 'upcoming');
 
 // ─── Font & Style Loader ───────────────────────────────────────────────────
 const FontLoader = () => (

@@ -31,6 +31,10 @@ export const magazineList = [
         date: 'Latest Release',
         summary: 'The seventh edition of Impact Magazine — available to read in the interactive flipbook reader.',
         coverImage: 'https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/cover_images/edition07.png',
+        pageImages: Array.from(
+            { length: 28 },
+            (_, i) => `https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/Magazine_webp/edition07/page-${String(i + 1).padStart(2, '0')}.webp`
+        ),
         pdfLink: '/assets/Magazine_For_Big_Files/Edition-7_compressed.pdf',
         status: 'released',
         tags: ['#IMPACT', '#CIT', '#EDITION07', '#STUDENTMADE']
@@ -69,6 +73,10 @@ export const magazineList = [
         date: 'Published',
         summary: 'The fourth edition of Impact Magazine — available to read in the interactive flipbook reader.',
         coverImage: 'https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/cover_images/edition04.png',
+        pageImages: Array.from(
+            { length: 32 },
+            (_, i) => `https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/Magazine_webp/edition04/page-${String(i + 1).padStart(2, '0')}.webp`
+        ),
         pdfLink: '/assets/Magazine_For_Big_Files/Edition-4_compressed.pdf',
         status: 'released',
         tags: ['#IMPACT', '#CIT', '#EDITION04', '#STUDENTMADE']
@@ -81,7 +89,8 @@ export const magazineList = [
         date: 'Published',
         summary: 'The third edition of Impact Magazine — campus stories, design spreads, and student voices.',
         coverImage: 'https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/cover_images/edition03.jpg',
-        pdfLink: 'https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/magazine_pdf/Edition-3-compressed.pdf',
+        pdfLink: 'https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/magazine_pdf/OptimisedEdition-3.pdf',
+        useRangeStreaming: true,
         status: 'released',
         tags: ['#IMPACT', '#CIT', '#EDITION03', '#STUDENTMADE']
     },
