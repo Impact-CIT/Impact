@@ -1,9 +1,10 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
-import { supabase } from '../lib/supabase';
-import { podcastList } from '../data/mockData';
+import { Link } from 'react-router-dom';
+import { magazineList, podcastList } from '../data/mockData';
 import MagazineReader from '../components/MagazineReader';
+
+const isMagazineReleased = (mag) => Boolean(mag && (mag.pdfLink || (mag.pageImages && mag.pageImages.length > 0)) && mag.status !== 'upcoming');
 
 // ─── Font & Style Loader ───────────────────────────────────────────────────
 const FontLoader = () => (
@@ -255,13 +256,8 @@ const getMagazineTags = (mag) => {
     return tags.slice(0, 4);
 };
 
-const getPreviewList = (allMags, currentMag) => {
-    if (!allMags || allMags.length <= 1) return allMags || [];
-    const idx = allMags.findIndex(m => m.id === currentMag.id);
-    if (idx === -1) return allMags;
-    const start = Math.max(0, idx - 2);
-    const end = Math.min(allMags.length, idx + 3);
-    return allMags.slice(start, end);
+const getPreviewList = (allMags) => {
+    return allMags || [];
 };
 
 // ─── Explore Cards Data ────────────────────────────────────────────────────
@@ -318,16 +314,14 @@ const EXPLORE_PAGES = [
 
 // ─── Main Home Component ────────────────────────────────────────────────────
 const Home = () => {
-    const navigate = useNavigate();
-    const [magazines, setMagazines] = useState([]);
-    const [loadingMagazines, setLoadingMagazines] = useState(true);
+    const [magazines] = useState(magazineList);
 
     const [previewMagazine, setPreviewMagazine] = useState(null);
     const [selectedReaderMagazine, setSelectedReaderMagazine] = useState(null);
     const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
 
     const handleOpenReader = useCallback((mag) => {
-        if (mag) setSelectedReaderMagazine(mag);
+        if (isMagazineReleased(mag)) setSelectedReaderMagazine(mag);
     }, []);
     const handleCloseReader = useCallback(() => {
         setSelectedReaderMagazine(null);
@@ -339,58 +333,9 @@ const Home = () => {
     const handleClosePreview = useCallback(() => setPreviewMagazine(null), []);
     const handleSelectPreviewEdition = useCallback((item) => setPreviewMagazine(item), []);
 
-    useEffect(() => {
-        const fetchMagazines = async () => {
-            try {
-                setLoadingMagazines(true);
-                const { data, error } = await supabase
-                    .from('magazines')
-                    .select('*')
-                    .order('created_at', { ascending: false });
-
-                if (error) throw error;
-
-                if (data && data.length > 0) {
-                    const mapped = data.map(item => {
-                        let formattedDate = 'Jan 2026';
-                        if (item.publish_date) {
-                            try {
-                                const [year, month] = item.publish_date.split('-');
-                                const d = new Date(parseInt(year, 10), parseInt(month, 10) - 1);
-                                formattedDate = d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-                            } catch {
-                                formattedDate = item.publish_date;
-                            }
-                        }
-
-                        return {
-                            id: item.id,
-                            title: item.title,
-                            issue: item.issue_name,
-                            summary: item.summary,
-                            coverImage: item.cover_image_url,
-                            pdfLink: item.pdf_link,
-                            date: formattedDate
-                        };
-                    });
-                    setMagazines(mapped);
-                } else {
-                    setMagazines([]);
-                }
-            } catch (err) {
-                console.error('Error fetching magazines for Home:', err.message);
-                setMagazines([]);
-            } finally {
-                setLoadingMagazines(false);
-            }
-        };
-
-        fetchMagazines();
-    }, []);
-
-    const featuredMagazine = magazines[0] || null;
-    const previousMagazines = magazines.slice(1, 3);
-    const previewList = previewMagazine ? getPreviewList(magazines, previewMagazine) : [];
+    const featuredMagazine = magazines.find(isMagazineReleased) || magazines[0] || null;
+    const previousMagazines = magazines.filter((mag) => !featuredMagazine || mag.id !== featuredMagazine.id).slice(0, 2);
+    const previewList = previewMagazine ? getPreviewList(magazines) : [];
 
     // Parallax mouse effect
     useEffect(() => {
@@ -408,11 +353,11 @@ const Home = () => {
         return () => window.removeEventListener('mousemove', handleGlobalMouseMove);
     }, []);
 
-    // Lock body scroll when preview is open
+    // Lock body scroll when preview or reader is open
     useEffect(() => {
-        document.body.style.overflow = previewMagazine ? 'hidden' : '';
+        document.body.style.overflow = (previewMagazine || selectedReaderMagazine) ? 'hidden' : '';
         return () => { document.body.style.overflow = ''; };
-    }, [previewMagazine]);
+    }, [previewMagazine, selectedReaderMagazine]);
 
     // ESC to close preview
     useEffect(() => {
@@ -451,7 +396,7 @@ const Home = () => {
                         <div className="flex items-center gap-3 mb-5">
                             <span className="w-1.5 h-1.5 rounded-full bg-[#232C97] pulse-dot"></span>
                             <p className="text-[10px] text-[#666666] font-body font-medium uppercase tracking-[0.35em] m-0">
-                                Special Edition
+                                {isMagazineReleased(previewMagazine) ? 'Special Edition' : (previewMagazine.statusLabel || 'Yet to be Released')}
                             </p>
                         </div>
 
@@ -464,8 +409,8 @@ const Home = () => {
                                 {previewMagazine.issue || 'Print Edition'}
                             </span>
                             <span className="w-1 h-1 rounded-full bg-[#232C97]/20"></span>
-                            <span className="text-[#666666] text-[11px] font-light tracking-wide">
-                                {previewMagazine.date || 'Jan 2026'}
+                            <span className={`text-[11px] tracking-wide ${isMagazineReleased(previewMagazine) ? 'text-[#666666] font-light' : 'text-[#232C97] font-medium'}`}>
+                                {isMagazineReleased(previewMagazine) ? (previewMagazine.date || 'Published') : (previewMagazine.statusLabel || 'Yet to be Released')}
                             </span>
                         </div>
 
@@ -473,39 +418,55 @@ const Home = () => {
                             {getMagazineSummary(previewMagazine)}
                         </p>
 
-                        <Magnetic strength={10}>
-                            <button
-                                onClick={() => {
-                                    handleClosePreview();
-                                    handleOpenReader(previewMagazine);
-                                }}
-                                className="focus-ring shine inline-flex items-center gap-2 text-xs text-white bg-[#232C97] px-7 py-3.5 rounded-[22px] hover:scale-105 active:scale-95 transition-all duration-300 uppercase tracking-widest font-body font-medium shadow-[0_15px_35px_-10px_rgba(35,44,151,0.4)] cursor-pointer"
-                            >
-                                Read Issue
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                    <line x1="5" y1="12" x2="19" y2="12" />
-                                    <polyline points="12 5 19 12 12 19" />
-                                </svg>
-                            </button>
-                        </Magnetic>
+                        {isMagazineReleased(previewMagazine) ? (
+                            <Magnetic strength={10}>
+                                <button
+                                    onClick={() => {
+                                        handleClosePreview();
+                                        handleOpenReader(previewMagazine);
+                                    }}
+                                    className="focus-ring shine inline-flex items-center gap-2 text-xs text-white bg-[#232C97] px-7 py-3.5 rounded-[22px] hover:scale-105 active:scale-95 transition-all duration-300 uppercase tracking-widest font-body font-medium shadow-[0_15px_35px_-10px_rgba(35,44,151,0.4)] cursor-pointer"
+                                >
+                                    Read Issue
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <line x1="5" y1="12" x2="19" y2="12" />
+                                        <polyline points="12 5 19 12 12 19" />
+                                    </svg>
+                                </button>
+                            </Magnetic>
+                        ) : (
+                            <div className="flex flex-col items-start gap-2.5">
+                                <span className="inline-flex items-center gap-2 text-xs text-[#232C97] bg-[#232C97]/[0.07] border border-[#232C97]/20 px-6 py-3 rounded-[22px] uppercase tracking-widest font-body font-semibold cursor-default">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[#232C97] pulse-dot"></span>
+                                    {previewMagazine.statusLabel || 'Yet to be Released'}
+                                </span>
+                                {previewMagazine.statusNote && (
+                                    <p className="text-[11px] text-[#666666] font-light font-body m-0">
+                                        {previewMagazine.statusNote}
+                                    </p>
+                                )}
+                            </div>
+                        )}
                     </div>
 
                     {previewList.length > 1 && (
                         <div className="mt-8 md:mt-10">
                             <div className="flex items-center justify-between mb-3">
                                 <p className="text-[10px] tracking-[0.3em] uppercase text-[#666666] font-body font-medium m-0">
-                                    Select Issue
+                                    Select Issue ({previewList.length})
                                 </p>
                                 <span className="text-[9px] text-[#232C97]/40 tracking-[0.2em] uppercase flex items-center gap-1">
                                     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                         <polyline points="15 18 9 12 15 6" />
                                     </svg>
-                                    more editions
+                                    all editions
                                 </span>
                             </div>
                             <div className="flex gap-3 overflow-x-auto preview-scroll pb-2 -mx-1 px-1">
                                 {previewList.map((mag, i) => {
                                     const isSelected = mag.id === previewMagazine.id;
+                                    const magReleased = isMagazineReleased(mag);
+                                    const thumbNum = String(mag.editionNumber ?? i + 1).padStart(2, '0');
                                     return (
                                         <button
                                             key={mag.id}
@@ -513,17 +474,33 @@ const Home = () => {
                                             className={`thumb-slide-in relative shrink-0 w-[72px] h-[96px] rounded-lg overflow-hidden border-2 transition-all duration-400 group/thumb ${
                                                 isSelected
                                                     ? 'border-[#232C97] scale-105 shadow-[0_8px_24px_-4px_rgba(35,44,151,0.3)]'
-                                                    : 'border-[#232C97]/10 opacity-50 hover:opacity-100 hover:border-[#232C97]/30'
+                                                    : 'border-[#232C97]/10 opacity-60 hover:opacity-100 hover:border-[#232C97]/30'
                                             }`}
                                             style={{ animationDelay: `${i * 60}ms` }}
                                             aria-label={`Select ${mag.title}`}
                                         >
-                                            <img
-                                                src={mag.coverImage}
-                                                alt={mag.issue || mag.title}
-                                                className="w-full h-full object-cover"
-                                                loading="lazy"
-                                            />
+                                            {mag.coverImage ? (
+                                                <img
+                                                    src={mag.coverImage}
+                                                    alt={mag.issue || mag.title}
+                                                    className={`w-full h-full object-cover ${!magReleased ? 'saturate-[0.75]' : ''}`}
+                                                    loading="lazy"
+                                                />
+                                            ) : (
+                                                <div className="w-full h-full bg-gradient-to-br from-[#EEF0F8] to-[#DCE1F4] flex flex-col items-center justify-center">
+                                                    <span className="font-display text-xl font-bold text-[#232C97] leading-none">
+                                                        {thumbNum}
+                                                    </span>
+                                                    <span className="text-[7px] uppercase tracking-[0.15em] text-[#232C97]/60 mt-1 font-body font-semibold">
+                                                        Hold
+                                                    </span>
+                                                </div>
+                                            )}
+                                            {!magReleased && (
+                                                <span className="absolute bottom-1 left-1 right-1 text-[7px] uppercase tracking-[0.12em] font-body font-semibold text-white bg-[#232C97]/85 rounded px-1 py-0.5 text-center leading-none">
+                                                    Soon
+                                                </span>
+                                            )}
                                             {isSelected && (
                                                 <div className="absolute inset-0 ring-2 ring-[#232C97]/50 rounded-lg pointer-events-none"></div>
                                             )}
@@ -545,13 +522,45 @@ const Home = () => {
                     <div className="relative z-10 cover-float">
                         <TiltCard
                             style={{ perspective: '1200px' }}
-                            className="relative w-full max-w-[260px] sm:max-w-[280px] md:max-w-[300px] aspect-[3/4] rounded-xl overflow-hidden border border-[#232C97]/15 shadow-[0_40px_90px_-20px_rgba(35,44,151,0.35)]"
+                            className="relative w-full max-w-[260px] sm:max-w-[280px] md:max-w-[300px] aspect-[3/4] rounded-xl overflow-hidden border border-[#232C97]/15 shadow-[0_40px_90px_-20px_rgba(35,44,151,0.35)] bg-gradient-to-br from-[#EEF0F8] via-[#F7F8FD] to-[#E1E5F5]"
                         >
-                            <img
-                                src={previewMagazine.coverImage}
-                                alt={previewMagazine.issue || previewMagazine.title}
-                                className="w-full h-full object-cover"
-                            />
+                            {previewMagazine.coverImage ? (
+                                <img
+                                    src={previewMagazine.coverImage}
+                                    alt={previewMagazine.issue || previewMagazine.title}
+                                    className={`w-full h-full object-cover ${!isMagazineReleased(previewMagazine) ? 'saturate-[0.8]' : ''}`}
+                                />
+                            ) : (
+                                <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center relative">
+                                    <div
+                                        className="absolute inset-0 opacity-[0.35] pointer-events-none"
+                                        style={{
+                                            backgroundImage: 'linear-gradient(rgba(35,44,151,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(35,44,151,0.06) 1px, transparent 1px)',
+                                            backgroundSize: '26px 26px'
+                                        }}
+                                    ></div>
+                                    <span className="relative z-10 w-14 h-14 rounded-2xl bg-white/80 border border-[#232C97]/15 flex items-center justify-center text-[#232C97]/70 mb-4">
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                            <circle cx="12" cy="12" r="9" />
+                                            <polyline points="12 7 12 12 15.5 14" />
+                                        </svg>
+                                    </span>
+                                    <p className="relative z-10 font-display text-3xl font-bold text-[#232C97] m-0 mb-2">
+                                        {previewMagazine.title}
+                                    </p>
+                                    <p className="relative z-10 text-[10px] uppercase tracking-[0.28em] text-[#232C97]/65 font-body font-semibold m-0">
+                                        Cover On Hold
+                                    </p>
+                                </div>
+                            )}
+                            {!isMagazineReleased(previewMagazine) && (
+                                <div className="absolute top-3 right-3 z-20">
+                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] uppercase tracking-[0.2em] font-body font-semibold text-white bg-[#232C97]/90 backdrop-blur-md border border-white/25">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-white/90 pulse-dot"></span>
+                                        {previewMagazine.statusLabel || 'Yet to be Released'}
+                                    </span>
+                                </div>
+                            )}
                             <div className="absolute inset-0 bg-gradient-to-tr from-[#232C97]/15 via-transparent to-white/[0.1] pointer-events-none"></div>
                         </TiltCard>
                     </div>
@@ -671,11 +680,22 @@ const Home = () => {
 
                     {/* ─── SECTION 1: LATEST PUBLICATIONS ─── */}
                     <Reveal className="w-full" id="latest-publications">
-                        <div className="w-full mb-10 flex items-center gap-6">
-                            <h3 className="font-display text-2xl md:text-[2.5rem] font-semibold text-[#232C97] m-0 p-0 tracking-tight whitespace-nowrap">
-                                Latest Publications
-                            </h3>
-                            <div className="flex-grow h-[1px] bg-gradient-to-r from-[#232C97]/20 to-transparent"></div>
+                        <div className="w-full mb-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                            <div className="flex items-center gap-6 w-full md:w-auto flex-grow">
+                                <h3 className="font-display text-2xl md:text-[2.5rem] font-semibold text-[#232C97] m-0 p-0 tracking-tight whitespace-nowrap">
+                                    Latest Publications
+                                </h3>
+                                <div className="h-[1px] bg-gradient-to-r from-[#232C97]/20 to-transparent w-full"></div>
+                            </div>
+                            <Link
+                                to="/magazine#editions-archive"
+                                className="group flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-[#232C97]/60 hover:text-[#232C97] transition-colors duration-300 whitespace-nowrap font-body"
+                            >
+                                View All {magazines.length} Editions
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="group-hover:translate-x-1 transition-transform">
+                                    <line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline>
+                                </svg>
+                            </Link>
                         </div>
 
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-28">
@@ -724,28 +744,44 @@ const Home = () => {
                                     {/* Previous Issues Column - Deep Blue Cards */}
                                     <div className="lg:col-span-4 flex flex-col gap-6">
                                         {previousMagazines.length > 0 ? (
-                                            previousMagazines.map((mag) => (
-                                                <div
-                                                    key={mag.id}
-                                                    onClick={() => handleOpenPreview(mag)}
-                                                    className="flex-1 rounded-[24px] bg-gradient-to-br from-[#2d38b5] to-[#1a1f6e] border border-white/10 p-6 flex items-center gap-6 shadow-[0_8px_24px_-8px_rgba(35,44,151,0.4)] hover:shadow-[0_16px_40px_-12px_rgba(35,44,151,0.6)] hover:border-white/20 transition-all duration-500 group cursor-pointer min-h-[220px]"
-                                                >
-                                                    <div className="w-24 aspect-[3/4] rounded-lg overflow-hidden shadow-lg border border-white/10 flex-shrink-0 transform transition-transform duration-500 group-hover:scale-105 group-hover:rotate-1">
-                                                        <img src={mag.coverImage} alt={mag.title} className="w-full h-full object-cover" />
+                                            previousMagazines.map((mag) => {
+                                                const released = isMagazineReleased(mag);
+                                                return (
+                                                    <div
+                                                        key={mag.id}
+                                                        onClick={() => handleOpenPreview(mag)}
+                                                        className="flex-1 rounded-[24px] bg-gradient-to-br from-[#2d38b5] to-[#1a1f6e] border border-white/10 p-6 flex items-center gap-6 shadow-[0_8px_24px_-8px_rgba(35,44,151,0.4)] hover:shadow-[0_16px_40px_-12px_rgba(35,44,151,0.6)] hover:border-white/20 transition-all duration-500 group cursor-pointer min-h-[220px]"
+                                                    >
+                                                        <div className="w-24 aspect-[3/4] rounded-lg overflow-hidden shadow-lg border border-white/10 flex-shrink-0 transform transition-transform duration-500 group-hover:scale-105 group-hover:rotate-1 bg-white/10 flex items-center justify-center">
+                                                            {mag.coverImage ? (
+                                                                <img src={mag.coverImage} alt={mag.title} className={`w-full h-full object-cover ${!released ? 'saturate-[0.8]' : ''}`} />
+                                                            ) : (
+                                                                <span className="font-display text-2xl font-bold text-white/80">
+                                                                    {String(mag.editionNumber || '').padStart(2, '0')}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <div className="flex flex-col justify-center">
+                                                            <span className="text-white/50 text-[9px] tracking-widest uppercase font-semibold mb-2 block font-body">
+                                                                {released ? `Archive • ${mag.issue || 'Previous'}` : `Upcoming • ${mag.issue || 'Edition'}`}
+                                                            </span>
+                                                            <h4 className="font-display text-xl font-semibold text-white group-hover:text-blue-200 transition-colors leading-snug mb-2">
+                                                                {mag.title}
+                                                            </h4>
+                                                            {released ? (
+                                                                <span className="text-xs text-blue-300/70 font-light group-hover:text-blue-200 transition-colors font-body">
+                                                                    View Edition &rarr;
+                                                                </span>
+                                                            ) : (
+                                                                <span className="inline-flex w-fit items-center gap-1.5 text-[9px] uppercase tracking-[0.18em] font-semibold text-white/90 bg-white/10 border border-white/20 px-2.5 py-1 rounded-full font-body">
+                                                                    <span className="w-1.5 h-1.5 rounded-full bg-white/80 pulse-dot"></span>
+                                                                    {mag.statusLabel || 'Yet to be Released'}
+                                                                </span>
+                                                            )}
+                                                        </div>
                                                     </div>
-                                                    <div className="flex flex-col justify-center">
-                                                        <span className="text-white/50 text-[9px] tracking-widest uppercase font-semibold mb-2 block font-body">
-                                                            Archive &bull; {mag.issue || "Previous"}
-                                                        </span>
-                                                        <h4 className="font-display text-xl font-semibold text-white group-hover:text-blue-200 transition-colors leading-snug mb-2">
-                                                            {mag.title}
-                                                        </h4>
-                                                        <span className="text-xs text-blue-300/70 font-light group-hover:text-blue-200 transition-colors font-body">
-                                                            View Edition &rarr;
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            ))
+                                                );
+                                            })
                                         ) : (
                                             <div className="flex-1 rounded-[24px] bg-gradient-to-br from-[#2d38b5]/40 to-[#1a1f6e]/40 border border-white/10 p-6 flex items-center justify-center text-white/50 text-sm font-body min-h-[220px]">
                                                 More editions coming soon
@@ -755,14 +791,7 @@ const Home = () => {
                                 </>
                             ) : (
                                 <div className="col-span-full py-20 flex flex-col items-center justify-center bg-[#232C97]/5 rounded-[24px] border border-[#232C97]/10">
-                                    {loadingMagazines ? (
-                                        <div className="flex items-center gap-3 text-[#232C97]/70 font-body text-sm">
-                                            <div className="w-5 h-5 border-2 border-[#232C97] border-t-transparent rounded-full animate-spin"></div>
-                                            Loading publications...
-                                        </div>
-                                    ) : (
-                                        <p className="text-[#666666] font-light tracking-wider">No publications currently available.</p>
-                                    )}
+                                    <p className="text-[#666666] font-light tracking-wider">No publications currently available.</p>
                                 </div>
                             )}
                         </div>
