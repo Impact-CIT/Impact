@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { magazineList, podcastList } from '../data/mockData';
+import { magazineList, podcastList, prefetchMagazineFirstPage } from '../data/mockData';
 import MagazineReader from '../components/MagazineReader';
 
 const isMagazineReleased = (mag) => Boolean(mag && (mag.pdfLink || (mag.pageImages && mag.pageImages.length > 0)) && mag.status !== 'upcoming');
@@ -328,10 +328,16 @@ const Home = () => {
     }, []);
 
     const handleOpenPreview = useCallback((mag) => {
-        if (mag) setPreviewMagazine(mag);
+        if (mag) {
+            prefetchMagazineFirstPage(mag);
+            setPreviewMagazine(mag);
+        }
     }, []);
     const handleClosePreview = useCallback(() => setPreviewMagazine(null), []);
-    const handleSelectPreviewEdition = useCallback((item) => setPreviewMagazine(item), []);
+    const handleSelectPreviewEdition = useCallback((item) => {
+        prefetchMagazineFirstPage(item);
+        setPreviewMagazine(item);
+    }, []);
 
     const featuredMagazine = magazines.find(isMagazineReleased) || magazines[0] || null;
     const previousMagazines = magazines.filter((mag) => !featuredMagazine || mag.id !== featuredMagazine.id).slice(0, 2);
@@ -704,6 +710,7 @@ const Home = () => {
                                     {/* Featured Issue - Primary Blue Card */}
                                     <div
                                         className="lg:col-span-8 relative rounded-[32px] overflow-hidden flex flex-col md:flex-row items-center group cursor-pointer bg-gradient-to-br from-[#232C97] to-[#1a1f6e] border border-white/10 shadow-[0_25px_60px_-15px_rgba(35,44,151,0.5)]"
+                                        onMouseEnter={() => prefetchMagazineFirstPage(featuredMagazine)}
                                         onClick={() => handleOpenPreview(featuredMagazine)}
                                     >
                                         {/* Soft White Ambient Glow */}
@@ -749,6 +756,7 @@ const Home = () => {
                                                 return (
                                                     <div
                                                         key={mag.id}
+                                                        onMouseEnter={() => prefetchMagazineFirstPage(mag)}
                                                         onClick={() => handleOpenPreview(mag)}
                                                         className="flex-1 rounded-[24px] bg-gradient-to-br from-[#2d38b5] to-[#1a1f6e] border border-white/10 p-6 flex items-center gap-6 shadow-[0_8px_24px_-8px_rgba(35,44,151,0.4)] hover:shadow-[0_16px_40px_-12px_rgba(35,44,151,0.6)] hover:border-white/20 transition-all duration-500 group cursor-pointer min-h-[220px]"
                                                     >

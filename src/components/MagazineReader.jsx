@@ -103,8 +103,11 @@ const MIN_ZOOM = 50;
 const MAX_ZOOM = 300;
 const ZOOM_STEP = 25;
 
+const loadedWebpUrls = new Set();
+
 const ReaderViewportContext = createContext({
     currentPage: 1,
+    currentPageReady: false,
     viewMode: 'single',
     pageWidth: 520,
     pageHeight: 680,
@@ -112,24 +115,38 @@ const ReaderViewportContext = createContext({
     renderZoomScale: 1,
     directPdf: null,
     pageImages: null,
+    onImageReady: null,
 });
 
-const WebpPageImage = ({ src, pageNumber }) => {
-    const [status, setStatus] = useState('loading'); // 'loading' | 'ready' | 'error'
+const WebpPageImage = ({ src, pageNumber, isPriority, onReady }) => {
+    const [status, setStatus] = useState(() => (loadedWebpUrls.has(src) ? 'ready' : 'loading')); // 'loading' | 'ready' | 'error'
 
     useEffect(() => {
-        setStatus('loading');
-    }, [src]);
+        if (loadedWebpUrls.has(src)) {
+            setStatus('ready');
+            onReady?.(pageNumber, src);
+        } else {
+            setStatus('loading');
+        }
+    }, [src, pageNumber, onReady]);
 
     return (
         <>
             <img
                 src={src}
                 alt={`Page ${pageNumber}`}
-                decoding="async"
+                decoding={isPriority ? 'sync' : 'async'}
+                fetchpriority={isPriority ? 'high' : 'auto'}
                 draggable={false}
-                onLoad={() => setStatus('ready')}
-                onError={() => setStatus('error')}
+                onLoad={() => {
+                    loadedWebpUrls.add(src);
+                    setStatus('ready');
+                    onReady?.(pageNumber, src);
+                }}
+                onError={() => {
+                    setStatus('error');
+                    onReady?.(pageNumber, src);
+                }}
                 style={{
                     position: 'absolute',
                     inset: 0,
@@ -139,7 +156,7 @@ const WebpPageImage = ({ src, pageNumber }) => {
                     display: 'block',
                     userSelect: 'none',
                     opacity: status === 'ready' ? 1 : 0,
-                    transition: 'opacity 0.2s ease',
+                    transition: loadedWebpUrls.has(src) ? 'none' : 'opacity 0.18s ease',
                 }}
             />
             {status === 'loading' && (
@@ -374,16 +391,31 @@ const PdfCanvas = ({ pageNumber, pageWidth, effectiveDpr, directPdf }) => {
 };
 
 const PdfPage = React.forwardRef(({ pageNumber, ...props }, ref) => {
-    const { currentPage, viewMode, pageWidth, pageHeight, baseDpr, renderZoomScale, directPdf, pageImages } = useContext(ReaderViewportContext);
+    const {
+        currentPage,
+        currentPageReady,
+        viewMode,
+        pageWidth,
+        pageHeight,
+        baseDpr,
+        renderZoomScale,
+        directPdf,
+        pageImages,
+        onImageReady,
+    } = useContext(ReaderViewportContext);
     const windowBefore = viewMode === 'double' ? 2 : 1;
     const windowAfter = viewMode === 'double' ? 3 : 2;
-    const shouldRender = pageNumber >= currentPage - windowBefore && pageNumber <= currentPage + windowAfter;
     const imageUrl = pageImages ? pageImages[pageNumber - 1] : null;
 
-    // Only re-render currently visible page(s) at full zoom resolution to keep flipping fast & memory light.
     const isCurrentSpread =
         pageNumber === currentPage ||
         (viewMode === 'double' && currentPage > 1 && pageNumber === currentPage + 1);
+    const inWindow = pageNumber >= currentPage - windowBefore && pageNumber <= currentPage + windowAfter;
+    // For WebP editions, give the visible page 100% of bandwidth first before mounting adjacent pages.
+    const shouldRender = imageUrl
+        ? isCurrentSpread || (inWindow && (currentPageReady || loadedWebpUrls.has(imageUrl)))
+        : inWindow;
+    // Only re-render currently visible page(s) at full zoom resolution to keep flipping fast & memory light.
     const effectiveDpr = isCurrentSpread ? baseDpr * Math.max(1, renderZoomScale) : baseDpr;
 
     return (
@@ -405,7 +437,12 @@ const PdfPage = React.forwardRef(({ pageNumber, ...props }, ref) => {
         >
             {shouldRender ? (
                 imageUrl ? (
-                    <WebpPageImage src={imageUrl} pageNumber={pageNumber} />
+                    <WebpPageImage
+                        src={imageUrl}
+                        pageNumber={pageNumber}
+                        isPriority={isCurrentSpread}
+                        onReady={onImageReady}
+                    />
                 ) : (
                     <PdfCanvas
                         pageNumber={pageNumber}
@@ -452,6 +489,7 @@ const MagazineReader = ({ magazine, onClose }) => {
     const [retryCount, setRetryCount] = useState(0);
     const [directPdf, setDirectPdf] = useState(null);
     const [preparingSource, setPreparingSource] = useState(false);
+    const [currentPageReady, setCurrentPageReady] = useState(false);
 
     const flipBookRef = useRef(null);
     const stageRef = useRef(null);
@@ -517,23 +555,34 @@ const MagazineReader = ({ magazine, onClose }) => {
         setRetryCount(0);
     }, [magKey, magazine]);
 
-    // WebP image-page mode: load page 1 first to determine real aspect ratio & orientation immediately.
+    // WebP image-page mode: if pageAspect is already known, mount flipbook immediately so page 1 starts downloading at 0ms.
     useEffect(() => {
         if (!magazine || !pageImages) return undefined;
 
         let cancelled = false;
         setLoadError(null);
-        setPreparingSource(true);
         setLoadProgress({ loaded: 0, total: 0 });
+        setCurrentPageReady(loadedWebpUrls.has(pageImages[0]));
 
+        if (typeof magazine.pageAspect === 'number' && magazine.pageAspect > 0) {
+            setPageAspect(magazine.pageAspect);
+            setTotalPageCount(pageImages.length);
+            setViewMode(magazine.pageAspect < 1 ? 'single' : window.innerWidth >= 900 ? 'double' : 'single');
+            setPreparingSource(false);
+            return undefined;
+        }
+
+        setPreparingSource(true);
         const img = new Image();
         img.onload = () => {
             if (cancelled) return;
+            loadedWebpUrls.add(pageImages[0]);
             const ratio = img.naturalWidth > 0 ? img.naturalHeight / img.naturalWidth : 0.647;
             const isLandscape = img.naturalWidth > img.naturalHeight;
             setPageAspect(ratio);
             setTotalPageCount(pageImages.length);
             setViewMode(isLandscape ? 'single' : window.innerWidth >= 900 ? 'double' : 'single');
+            setCurrentPageReady(true);
             setPreparingSource(false);
         };
         img.onerror = () => {
@@ -550,16 +599,60 @@ const MagazineReader = ({ magazine, onClose }) => {
         };
     }, [magazine, magKey, pageImages, retryCount]);
 
-    // Background preload adjacent WebP pages so page flips feel instantaneous.
+    const handleImageReady = useCallback(
+        (pageNumber) => {
+            const isCurrentSpread =
+                pageNumber === currentPage ||
+                (viewMode === 'double' && currentPage > 1 && pageNumber === currentPage + 1);
+            if (isCurrentSpread) {
+                setCurrentPageReady(true);
+            }
+        },
+        [currentPage, viewMode]
+    );
+
+    // Sync currentPageReady when flipping to a new page
     useEffect(() => {
-        if (!pageImages || totalPageCount <= 0) return;
-        const startIdx = Math.max(0, currentPage - 2);
-        const endIdx = Math.min(pageImages.length - 1, currentPage + (viewMode === 'double' ? 3 : 2));
-        for (let i = startIdx; i <= endIdx; i++) {
-            const preload = new Image();
-            preload.src = pageImages[i];
+        if (!pageImages) return;
+        const url = pageImages[currentPage - 1];
+        setCurrentPageReady(Boolean(url && loadedWebpUrls.has(url)));
+    }, [pageImages, currentPage]);
+
+    // Sequentially preload adjacent WebP pages AFTER the current page finishes loading,
+    // so page 1 never competes for bandwidth with pages 2-4.
+    useEffect(() => {
+        if (!pageImages || totalPageCount <= 0 || !currentPageReady) return undefined;
+
+        let cancelled = false;
+        const queue = [];
+        for (const offset of [1, 2, -1, 3]) {
+            const idx = currentPage - 1 + offset;
+            if (idx >= 0 && idx < pageImages.length && !loadedWebpUrls.has(pageImages[idx])) {
+                queue.push(pageImages[idx]);
+            }
         }
-    }, [pageImages, totalPageCount, currentPage, viewMode]);
+
+        const loadNext = () => {
+            if (cancelled || queue.length === 0) return;
+            const url = queue.shift();
+            const preload = new Image();
+            preload.decoding = 'async';
+            preload.onload = () => {
+                loadedWebpUrls.add(url);
+                loadNext();
+            };
+            preload.onerror = () => {
+                loadNext();
+            };
+            preload.src = url;
+        };
+
+        loadNext();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [pageImages, totalPageCount, currentPage, currentPageReady]);
 
     // Dedicated StrictMode-safe 206 range loader for linearized Supabase PDFs.
     // Creates a fresh PDFDataRangeTransport + loadingTask per mount so StrictMode never reuses a destroyed transport.
@@ -757,6 +850,7 @@ const MagazineReader = ({ magazine, onClose }) => {
     const contextValue = useMemo(
         () => ({
             currentPage,
+            currentPageReady,
             viewMode,
             pageWidth: bookSize.pageWidth,
             pageHeight: bookSize.pageHeight,
@@ -764,8 +858,9 @@ const MagazineReader = ({ magazine, onClose }) => {
             renderZoomScale,
             directPdf,
             pageImages,
+            onImageReady: handleImageReady,
         }),
-        [currentPage, viewMode, bookSize.pageWidth, bookSize.pageHeight, baseDpr, renderZoomScale, directPdf, pageImages]
+        [currentPage, currentPageReady, viewMode, bookSize.pageWidth, bookSize.pageHeight, baseDpr, renderZoomScale, directPdf, pageImages, handleImageReady]
     );
 
     if (!magazine) return null;

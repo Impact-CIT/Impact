@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
-import { magazineList } from '../data/mockData';
+import { magazineList, prefetchMagazineFirstPage } from '../data/mockData';
 import MagazineReader from '../components/MagazineReader';
 
 // ASSET IMPORTS
@@ -831,6 +831,8 @@ const Magazine = () => {
                                             <div
                                                 role={released ? 'button' : undefined}
                                                 tabIndex={released ? 0 : undefined}
+                                                onMouseEnter={released ? () => prefetchMagazineFirstPage(item) : undefined}
+                                                onFocus={released ? () => prefetchMagazineFirstPage(item) : undefined}
                                                 onClick={released ? () => handleOpenReader(item) : undefined}
                                                 onKeyDown={released ? (e) => {
                                                     if (e.key === 'Enter' || e.key === ' ') {

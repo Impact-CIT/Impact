@@ -31,6 +31,7 @@ export const magazineList = [
         date: 'Latest Release',
         summary: 'The seventh edition of Impact Magazine — available to read in the interactive flipbook reader.',
         coverImage: 'https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/cover_images/edition07.png',
+        pageAspect: 3837 / 5363,
         pageImages: Array.from(
             { length: 28 },
             (_, i) => `https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/Magazine_webp/edition07/page-${String(i + 1).padStart(2, '0')}.webp`
@@ -73,6 +74,7 @@ export const magazineList = [
         date: 'Published',
         summary: 'The fourth edition of Impact Magazine — available to read in the interactive flipbook reader.',
         coverImage: 'https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/cover_images/edition04.png',
+        pageAspect: 3300 / 5100,
         pageImages: Array.from(
             { length: 32 },
             (_, i) => `https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/Magazine_webp/edition04/page-${String(i + 1).padStart(2, '0')}.webp`
@@ -123,6 +125,23 @@ export const magazineList = [
         tags: ['#IMPACT', '#CIT', '#EDITION01', '#INPROGRESS']
     }
 ];
+
+const prefetchedUrls = new Set();
+
+export const prefetchMagazineFirstPage = (magazine) => {
+    if (typeof window === 'undefined') return;
+    const firstUrl = magazine?.pageImages?.[0];
+    if (!firstUrl || prefetchedUrls.has(firstUrl)) return;
+
+    prefetchedUrls.add(firstUrl);
+    const img = new Image();
+    img.decoding = 'async';
+    img.fetchPriority = 'low';
+    img.onerror = () => {
+        prefetchedUrls.delete(firstUrl);
+    };
+    img.src = firstUrl;
+};
 
 export const eventList = [
     {
