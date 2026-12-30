@@ -165,7 +165,7 @@ const LifeAtImpact = () => {
                     <div className="lai-hero-title-underline" />
 
                     <p className="lai-hero-desc">
-                        A student community under the Career Development Cell — where professional events meet creative energy, and every moment becomes a story worth telling.
+                        Across workshops, cultural fests, and student-led initiatives, Impact is where hard work always leaves room for a great time. Dive into the snapshots of the moments we’ve built together.
                     </p>
 
                     {/* scroll indicator */}
