@@ -1,0 +1,76 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap');
+
+@keyframes cardReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(50px) scale(0.92);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+.event-card {
+  animation: cardReveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.event-card:hover {
+  box-shadow:
+    0 24px 60px rgba(35, 44, 151, 0.3),
+    0 0 0 1px rgba(35, 44, 151, 0.15);
+  transform: translateY(-8px);
+  transition: all 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  border-color: rgba(35, 44, 151, 0.45);
+}
+
+.flip-book {
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.15);
+  border-radius: 8px;
+  background: #FAFAFA;
+  overflow: hidden;
+}
+.book-page {
+  background: #FFFFFF;
+  color: #1D1D1D;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  border: 3px solid #232C97;
+}
+.book-page-left {
+  box-shadow: inset -10px 0 20px rgba(0, 0, 0, 0.05);
+}
+.book-page-right {
+  box-shadow: inset 10px 0 20px rgba(0, 0, 0, 0.05);
+}
+.book-cover {
+  background: #232C97;
+  box-shadow:
+    inset 10px 0 20px rgba(0, 0, 0, 0.2),
+    inset -3px 0 5px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.book-spine-line {
+  position: absolute;
+  left: 15px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: 1px 0 2px rgba(0,0,0,0.2);
+}
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(185, 217, 255, 0.2);
+  border-radius: 10px;
+}
