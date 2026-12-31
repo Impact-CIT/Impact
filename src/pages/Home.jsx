@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { magazineList, podcastList, prefetchMagazineFirstPage } from '../data/mockData';
+import { scheduleIdleFirstPageWarmup } from '../lib/magazineCache';
 import MagazineReader from '../components/MagazineReader';
 
 const isMagazineReleased = (mag) => Boolean(mag && (mag.pdfLink || (mag.pageImages && mag.pageImages.length > 0)) && mag.status !== 'upcoming');
@@ -342,6 +343,9 @@ const Home = () => {
     const featuredMagazine = magazines.find(isMagazineReleased) || magazines[0] || null;
     const previousMagazines = magazines.filter((mag) => !featuredMagazine || mag.id !== featuredMagazine.id).slice(0, 2);
     const previewList = previewMagazine ? getPreviewList(magazines) : [];
+
+    // Warm page 1 of all released editions into persistent cache during idle time
+    useEffect(() => scheduleIdleFirstPageWarmup(magazines), [magazines]);
 
     // Parallax mouse effect
     useEffect(() => {

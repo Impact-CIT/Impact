@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { magazineList, prefetchMagazineFirstPage } from '../data/mockData';
+import { scheduleIdleFirstPageWarmup } from '../lib/magazineCache';
 import MagazineReader from '../components/MagazineReader';
 
 // ASSET IMPORTS
@@ -402,6 +403,9 @@ const Magazine = () => {
     const [magazines] = useState(magazineList);
 
     const [selectedMagazine, setSelectedMagazine] = useState(null);
+
+    // Warm page 1 of all released editions into persistent cache during idle time
+    useEffect(() => scheduleIdleFirstPageWarmup(magazines), [magazines]);
 
     const [sections, setSections] = useState(SECTIONS_DATA);
     const [sectionsLoading, setSectionsLoading] = useState(true);

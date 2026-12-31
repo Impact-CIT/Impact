@@ -138,22 +138,7 @@ export const magazineList = [
     }
 ];
 
-const prefetchedUrls = new Set();
-
-export const prefetchMagazineFirstPage = (magazine) => {
-    if (typeof window === 'undefined') return;
-    const firstUrl = magazine?.pageImages?.[0];
-    if (!firstUrl || prefetchedUrls.has(firstUrl)) return;
-
-    prefetchedUrls.add(firstUrl);
-    const img = new Image();
-    img.decoding = 'async';
-    img.fetchPriority = 'low';
-    img.onerror = () => {
-        prefetchedUrls.delete(firstUrl);
-    };
-    img.src = firstUrl;
-};
+export { prefetchMagazineFirstPage } from '../lib/magazineCache';
 
 export const eventList = [
     {

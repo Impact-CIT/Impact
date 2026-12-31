@@ -2,6 +2,16 @@ import React, { useState, useEffect, useRef, useMemo, useCallback, createContext
 import { createPortal } from 'react-dom';
 import HTMLFlipBook from 'react-pageflip';
 import { Document, pdfjs, useDocumentContext } from 'react-pdf';
+import {
+    abortBackgroundPrefetches,
+    buildEditionPrefetchOrder,
+    countCachedPages,
+    getCachedPageUrl,
+    isPageReadyInMemory,
+    markPageLoaded,
+    peekCachedPageUrl,
+    prefetchEditionConcurrently,
+} from '../lib/magazineCache';
 
 // Use the exact pdfjs-dist worker bundled with react-pdf (served by vite.config.js in dev & emitted to dist/assets in build)
 pdfjs.GlobalWorkerOptions.workerSrc = '/assets/pdf.worker.min.mjs';
@@ -103,8 +113,6 @@ const MIN_ZOOM = 50;
 const MAX_ZOOM = 300;
 const ZOOM_STEP = 25;
 
-const loadedWebpUrls = new Set();
-
 const ReaderViewportContext = createContext({
     currentPage: 1,
     currentPageReady: false,
@@ -119,46 +127,82 @@ const ReaderViewportContext = createContext({
 });
 
 const WebpPageImage = ({ src, pageNumber, isPriority, onReady }) => {
-    const [status, setStatus] = useState(() => (loadedWebpUrls.has(src) ? 'ready' : 'loading')); // 'loading' | 'ready' | 'error'
+    const [resolvedSrc, setResolvedSrc] = useState(() => peekCachedPageUrl(src) || '');
+    const [status, setStatus] = useState(() => (isPageReadyInMemory(src) ? 'ready' : 'loading')); // 'loading' | 'ready' | 'error'
+    const [dlProgress, setDlProgress] = useState({ loaded: 0, total: 0 });
 
     useEffect(() => {
-        if (loadedWebpUrls.has(src)) {
+        let cancelled = false;
+        const memHit = peekCachedPageUrl(src);
+        if (memHit) {
+            setResolvedSrc(memHit);
             setStatus('ready');
+            setDlProgress({ loaded: 0, total: 0 });
             onReady?.(pageNumber, src);
-        } else {
-            setStatus('loading');
+            return undefined;
         }
-    }, [src, pageNumber, onReady]);
+
+        setResolvedSrc('');
+        setStatus('loading');
+        setDlProgress({ loaded: 0, total: 0 });
+
+        getCachedPageUrl(src, {
+            priority: isPriority ? 'high' : 'low',
+            preDecode: true,
+            onProgress: isPriority
+                ? (prog) => {
+                    if (!cancelled) setDlProgress(prog);
+                }
+                : undefined,
+        }).then((nextSrc) => {
+            if (cancelled) return;
+            // Empty string means a background fetch was aborted for priority; retry cleanly when remounted/ready
+            if (!nextSrc) return;
+            setResolvedSrc(nextSrc);
+        });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [src, pageNumber, isPriority, onReady]);
+
+    const pct = dlProgress.total > 0 ? Math.min(100, Math.round((dlProgress.loaded / dlProgress.total) * 100)) : null;
 
     return (
         <>
-            <img
-                src={src}
-                alt={`Page ${pageNumber}`}
-                decoding={isPriority ? 'sync' : 'async'}
-                fetchpriority={isPriority ? 'high' : 'auto'}
-                draggable={false}
-                onLoad={() => {
-                    loadedWebpUrls.add(src);
-                    setStatus('ready');
-                    onReady?.(pageNumber, src);
-                }}
-                onError={() => {
-                    setStatus('error');
-                    onReady?.(pageNumber, src);
-                }}
-                style={{
-                    position: 'absolute',
-                    inset: 0,
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'contain',
-                    display: 'block',
-                    userSelect: 'none',
-                    opacity: status === 'ready' ? 1 : 0,
-                    transition: loadedWebpUrls.has(src) ? 'none' : 'opacity 0.18s ease',
-                }}
-            />
+            {resolvedSrc && (
+                <img
+                    src={resolvedSrc}
+                    alt={`Page ${pageNumber}`}
+                    decoding="sync"
+                    fetchpriority={isPriority ? 'high' : 'auto'}
+                    draggable={false}
+                    onLoad={() => {
+                        markPageLoaded(src);
+                        setStatus('ready');
+                        onReady?.(pageNumber, src);
+                    }}
+                    onError={() => {
+                        if (resolvedSrc !== src) {
+                            setResolvedSrc(src);
+                            return;
+                        }
+                        setStatus('error');
+                        onReady?.(pageNumber, src);
+                    }}
+                    style={{
+                        position: 'absolute',
+                        inset: 0,
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'contain',
+                        display: 'block',
+                        userSelect: 'none',
+                        opacity: status === 'ready' ? 1 : 0,
+                        transition: isPageReadyInMemory(src) ? 'none' : 'opacity 0.15s ease',
+                    }}
+                />
+            )}
             {status === 'loading' && (
                 <div
                     style={{
@@ -170,14 +214,14 @@ const WebpPageImage = ({ src, pageNumber, isPriority, onReady }) => {
                         alignItems: 'center',
                         justifyContent: 'center',
                         gap: '10px',
-                        color: 'rgba(35,44,151,0.45)',
+                        color: 'rgba(35,44,151,0.55)',
                     }}
                 >
                     <div
                         className="animate-spin"
                         style={{
-                            width: '26px',
-                            height: '26px',
+                            width: '28px',
+                            height: '28px',
                             borderRadius: '50%',
                             borderTop: '2px solid #232C97',
                             borderBottom: '2px solid rgba(35,44,151,0.15)',
@@ -185,9 +229,20 @@ const WebpPageImage = ({ src, pageNumber, isPriority, onReady }) => {
                             borderRight: '2px solid transparent',
                         }}
                     />
-                    <span style={{ fontSize: '10px', letterSpacing: '0.2em', textTransform: 'uppercase' }}>
-                        Page {pageNumber}
+                    <span style={{ fontSize: '10px', letterSpacing: '0.2em', textTransform: 'uppercase', fontWeight: 500 }}>
+                        Page {pageNumber}{pct !== null ? ` · ${pct}%` : ''}
                     </span>
+                    {dlProgress.loaded > 0 && (
+                        <div style={{ width: '160px', display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'center' }}>
+                            <div style={{ width: '100%', height: '3px', borderRadius: '9999px', background: 'rgba(35,44,151,0.12)', overflow: 'hidden' }}>
+                                <div style={{ width: `${pct ?? 25}%`, height: '100%', background: '#232C97', transition: 'width 0.15s ease' }} />
+                            </div>
+                            <span style={{ fontSize: '9px', color: '#666666', letterSpacing: '0.06em' }}>
+                                {(dlProgress.loaded / (1024 * 1024)).toFixed(1)}
+                                {dlProgress.total > 0 ? ` / ${(dlProgress.total / (1024 * 1024)).toFixed(1)} MB` : ' MB'}
+                            </span>
+                        </div>
+                    )}
                 </div>
             )}
             {status === 'error' && (
@@ -403,8 +458,8 @@ const PdfPage = React.forwardRef(({ pageNumber, ...props }, ref) => {
         pageImages,
         onImageReady,
     } = useContext(ReaderViewportContext);
-    const windowBefore = viewMode === 'double' ? 2 : 1;
-    const windowAfter = viewMode === 'double' ? 3 : 2;
+    const windowBefore = viewMode === 'double' ? 2 : 2;
+    const windowAfter = viewMode === 'double' ? 3 : 3;
     const imageUrl = pageImages ? pageImages[pageNumber - 1] : null;
 
     const isCurrentSpread =
@@ -413,7 +468,7 @@ const PdfPage = React.forwardRef(({ pageNumber, ...props }, ref) => {
     const inWindow = pageNumber >= currentPage - windowBefore && pageNumber <= currentPage + windowAfter;
     // For WebP editions, give the visible page 100% of bandwidth first before mounting adjacent pages.
     const shouldRender = imageUrl
-        ? isCurrentSpread || (inWindow && (currentPageReady || loadedWebpUrls.has(imageUrl)))
+        ? isCurrentSpread || (inWindow && (currentPageReady || isPageReadyInMemory(imageUrl)))
         : inWindow;
     // Only re-render currently visible page(s) at full zoom resolution to keep flipping fast & memory light.
     const effectiveDpr = isCurrentSpread ? baseDpr * Math.max(1, renderZoomScale) : baseDpr;
@@ -490,6 +545,7 @@ const MagazineReader = ({ magazine, onClose }) => {
     const [directPdf, setDirectPdf] = useState(null);
     const [preparingSource, setPreparingSource] = useState(false);
     const [currentPageReady, setCurrentPageReady] = useState(false);
+    const [cachedPageCount, setCachedPageCount] = useState(0);
 
     const flipBookRef = useRef(null);
     const stageRef = useRef(null);
@@ -562,7 +618,7 @@ const MagazineReader = ({ magazine, onClose }) => {
         let cancelled = false;
         setLoadError(null);
         setLoadProgress({ loaded: 0, total: 0 });
-        setCurrentPageReady(loadedWebpUrls.has(pageImages[0]));
+        setCurrentPageReady(isPageReadyInMemory(pageImages[0]));
 
         if (typeof magazine.pageAspect === 'number' && magazine.pageAspect > 0) {
             setPageAspect(magazine.pageAspect);
@@ -573,29 +629,36 @@ const MagazineReader = ({ magazine, onClose }) => {
         }
 
         setPreparingSource(true);
-        const img = new Image();
-        img.onload = () => {
+        let fallbackImg = null;
+        getCachedPageUrl(pageImages[0], { priority: 'high' }).then((firstSrc) => {
             if (cancelled) return;
-            loadedWebpUrls.add(pageImages[0]);
-            const ratio = img.naturalWidth > 0 ? img.naturalHeight / img.naturalWidth : 0.647;
-            const isLandscape = img.naturalWidth > img.naturalHeight;
-            setPageAspect(ratio);
-            setTotalPageCount(pageImages.length);
-            setViewMode(isLandscape ? 'single' : window.innerWidth >= 900 ? 'double' : 'single');
-            setCurrentPageReady(true);
-            setPreparingSource(false);
-        };
-        img.onerror = () => {
-            if (cancelled) return;
-            setLoadError(new Error('Unable to load edition cover image. Please check the image URL.'));
-            setPreparingSource(false);
-        };
-        img.src = pageImages[0];
+            const img = new Image();
+            fallbackImg = img;
+            img.onload = () => {
+                if (cancelled) return;
+                markPageLoaded(pageImages[0]);
+                const ratio = img.naturalWidth > 0 ? img.naturalHeight / img.naturalWidth : 0.647;
+                const isLandscape = img.naturalWidth > img.naturalHeight;
+                setPageAspect(ratio);
+                setTotalPageCount(pageImages.length);
+                setViewMode(isLandscape ? 'single' : window.innerWidth >= 900 ? 'double' : 'single');
+                setCurrentPageReady(true);
+                setPreparingSource(false);
+            };
+            img.onerror = () => {
+                if (cancelled) return;
+                setLoadError(new Error('Unable to load edition cover image. Please check the image URL.'));
+                setPreparingSource(false);
+            };
+            img.src = firstSrc || pageImages[0];
+        });
 
         return () => {
             cancelled = true;
-            img.onload = null;
-            img.onerror = null;
+            if (fallbackImg) {
+                fallbackImg.onload = null;
+                fallbackImg.onerror = null;
+            }
         };
     }, [magazine, magKey, pageImages, retryCount]);
 
@@ -611,43 +674,52 @@ const MagazineReader = ({ magazine, onClose }) => {
         [currentPage, viewMode]
     );
 
-    // Sync currentPageReady when flipping to a new page
+    // Sync currentPageReady when flipping to a new page, and yield background bandwidth immediately
     useEffect(() => {
         if (!pageImages) return;
         const url = pageImages[currentPage - 1];
-        setCurrentPageReady(Boolean(url && loadedWebpUrls.has(url)));
-    }, [pageImages, currentPage]);
+        const secondUrl = viewMode === 'double' && currentPage > 1 ? pageImages[currentPage] : null;
+        const ready = isPageReadyInMemory(url) && (!secondUrl || isPageReadyInMemory(secondUrl));
+        setCurrentPageReady(ready);
+        if (!ready && url) {
+            abortBackgroundPrefetches([url, secondUrl]);
+        }
+    }, [pageImages, currentPage, viewMode]);
 
-    // Sequentially preload adjacent WebP pages AFTER the current page finishes loading,
-    // so page 1 never competes for bandwidth with pages 2-4.
+    // Track total cached pages for the open edition (live indicator in top header)
+    useEffect(() => {
+        if (!pageImages || totalPageCount <= 0) {
+            setCachedPageCount(0);
+            return undefined;
+        }
+        let cancelled = false;
+        countCachedPages(pageImages).then((count) => {
+            if (!cancelled) setCachedPageCount(count);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [pageImages, totalPageCount, currentPageReady]);
+
+    // Concurrently cache the rest of the open edition (3 parallel workers + pre-decode nearby pages)
+    // AFTER the current page finishes loading so every flip renders near-instantly.
     useEffect(() => {
         if (!pageImages || totalPageCount <= 0 || !currentPageReady) return undefined;
 
         let cancelled = false;
-        const queue = [];
-        for (const offset of [1, 2, -1, 3]) {
-            const idx = currentPage - 1 + offset;
-            if (idx >= 0 && idx < pageImages.length && !loadedWebpUrls.has(pageImages[idx])) {
-                queue.push(pageImages[idx]);
-            }
-        }
+        const queue = buildEditionPrefetchOrder(pageImages, currentPage);
 
-        const loadNext = () => {
-            if (cancelled || queue.length === 0) return;
-            const url = queue.shift();
-            const preload = new Image();
-            preload.decoding = 'async';
-            preload.onload = () => {
-                loadedWebpUrls.add(url);
-                loadNext();
-            };
-            preload.onerror = () => {
-                loadNext();
-            };
-            preload.src = url;
-        };
-
-        loadNext();
+        prefetchEditionConcurrently(queue, {
+            preDecodeCount: 4,
+            isCancelled: () => cancelled,
+            onProgress: () => {
+                if (!cancelled) {
+                    countCachedPages(pageImages).then((count) => {
+                        if (!cancelled) setCachedPageCount(count);
+                    });
+                }
+            },
+        });
 
         return () => {
             cancelled = true;
@@ -971,6 +1043,11 @@ const MagazineReader = ({ magazine, onClose }) => {
                     >
                         {magazine.issue || 'Digital Edition'}
                         {isLandscapePdf ? ' · Spread View' : ''}
+                        {hasPageImages && totalPageCount > 0 && cachedPageCount > 0
+                            ? cachedPageCount >= totalPageCount
+                                ? ` · All ${totalPageCount} Cached`
+                                : ` · Cached ${cachedPageCount}/${totalPageCount}`
+                            : ''}
                     </span>
                 </div>
 
