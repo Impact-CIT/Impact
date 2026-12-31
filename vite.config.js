@@ -183,6 +183,10 @@ function preserveLocalMagazinePdfs() {
 
 export default defineConfig({
     plugins: [react(), preserveLocalMagazinePdfs()],
+    server: {
+        port: 5173,
+        strictPort: true,
+    },
     build: {
         emptyOutDir: false,
     },
