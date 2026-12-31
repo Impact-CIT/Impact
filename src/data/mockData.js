@@ -65,6 +65,11 @@ export const magazineList = [
         date: 'Published',
         summary: 'The fifth edition of Impact Magazine — written, photographed, and designed by the student team.',
         coverImage: 'https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/cover_images/edition05.png',
+        pageAspect: 3837 / 5363,
+        pageImages: Array.from(
+            { length: 26 },
+            (_, i) => `https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/Magazine_webp/edition05/page-${String(i + 1).padStart(2, '0')}.webp`
+        ),
         pdfLink: 'https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/magazine_pdf/Edition-5-compressed.pdf',
         status: 'released',
         tags: ['#IMPACT', '#CIT', '#EDITION05', '#STUDENTMADE']
@@ -94,8 +99,12 @@ export const magazineList = [
         date: 'Published',
         summary: 'The third edition of Impact Magazine — campus stories, design spreads, and student voices.',
         coverImage: 'https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/cover_images/edition03.jpg',
+        pageAspect: 2475 / 3825,
+        pageImages: Array.from(
+            { length: 25 },
+            (_, i) => `https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/Magazine_webp/edition03/page-${String(i + 1).padStart(2, '0')}.webp`
+        ),
         pdfLink: 'https://wftrxgobucmvwixjzccu.supabase.co/storage/v1/object/public/magazine-page/magazine_pdf/OptimisedEdition-3.pdf',
-        useRangeStreaming: true,
         status: 'released',
         tags: ['#IMPACT', '#CIT', '#EDITION03', '#STUDENTMADE']
     },
